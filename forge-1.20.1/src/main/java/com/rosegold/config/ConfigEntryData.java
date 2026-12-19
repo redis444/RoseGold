@@ -1,7 +1,6 @@
 package com.rosegold.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
-import java.lang.reflect.Field;
 import java.util.List;
 
 public record ConfigEntryData(
@@ -23,18 +22,14 @@ public record ConfigEntryData(
 
     public static Double[] extractRange(ForgeConfigSpec.ValueSpec vs) {
         try {
-            Field f = ForgeConfigSpec.ValueSpec.class.getDeclaredField("range");
-            f.setAccessible(true);
-            Object range = f.get(vs);
+            Object range = vs.getRange();
             if (range != null) {
-                Field minF = range.getClass().getDeclaredField("min");
-                Field maxF = range.getClass().getDeclaredField("max");
-                minF.setAccessible(true);
-                maxF.setAccessible(true);
-                Object min = minF.get(range);
-                Object max = maxF.get(range);
-                if (min instanceof Number n1 && max instanceof Number n2) {
-                    return new Double[]{n1.doubleValue(), n2.doubleValue()};
+                String s = range.toString();
+                int idx = s.indexOf("..");
+                if (idx > 0) {
+                    double min = Double.parseDouble(s.substring(0, idx).replaceAll("[^0-9.\\-E]", ""));
+                    double max = Double.parseDouble(s.substring(idx + 2).replaceAll("[^0-9.\\-E]", ""));
+                    return new Double[]{min, max};
                 }
             }
         } catch (Throwable ignored) {}

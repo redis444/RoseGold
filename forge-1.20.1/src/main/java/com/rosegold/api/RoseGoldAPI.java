@@ -9,7 +9,15 @@ public final class RoseGoldAPI {
     public record ModEntry(String modId, String displayName, String subtitle, ResourceLocation bannerTex, Function<Screen, Screen> screenFactory) {}
 
     private static final Map<String, ModEntry> REGISTERED_MODS = new LinkedHashMap<>();
+    public interface VoiceBridge {
+        void onSelectOgg(String fileName);
+        boolean playOgg(net.minecraft.client.Minecraft mc, java.util.UUID id, String fileName, float pitch, float volume);
+        void syncToServer();
+    }
     private static final Map<String, Function<Screen, Screen>> SIMULATOR_SCREENS = new HashMap<>();
+    private static volatile VoiceBridge voiceBridge;
+    public static void registerVoiceBridge(VoiceBridge bridge) { voiceBridge = bridge; }
+    public static VoiceBridge getVoiceBridge() { return voiceBridge; }
     private RoseGoldAPI() {}
 
     public static void registerMod(String modId, String displayName, String subtitle, ResourceLocation bannerTex, Function<Screen, Screen> screenFactory) {
