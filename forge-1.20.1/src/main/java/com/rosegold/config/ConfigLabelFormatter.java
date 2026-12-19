@@ -38,7 +38,9 @@ public final class ConfigLabelFormatter {
         for (String k : keys) {
             if (I18n.exists(k)) return I18n.get(k);
         }
-        return humanize(rawKey);
+        String h = humanize(rawKey);
+        if ("Enable 3D World Subtitles".equalsIgnoreCase(h)) return "Enable World Subtitles";
+        return h;
     }
 
     public static String humanize(String raw) {

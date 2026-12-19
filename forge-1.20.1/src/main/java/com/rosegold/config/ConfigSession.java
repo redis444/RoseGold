@@ -1,53 +1,66 @@
 package com.rosegold.config;
 
+import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
 import java.util.*;
 
 public final class ConfigSession {
     private final ModConfig modConfig;
     private final List<ConfigEntryData> entries;
-    private final Map<List<String>, Object> workingValues = new LinkedHashMap<>();
-    private final Map<List<String>, Object> initialValues = new LinkedHashMap<>();
+    private final Map<List<String>, Object> draft = new LinkedHashMap<>();
 
     public ConfigSession(ModConfig modConfig, List<ConfigEntryData> entries) {
         this.modConfig = modConfig;
         this.entries = entries;
-        for (ConfigEntryData e : entries) {
-            Object val = copyIfList(e.configValue().get());
-            initialValues.put(e.path(), val);
-            workingValues.put(e.path(), copyIfList(val));
-        }
+        for (ConfigEntryData e : entries) draft.put(e.path(), readLive(e));
     }
 
-    public List<ConfigEntryData> entries() { return entries; }
-    public ModConfig modConfig() { return modConfig; }
-    public Object get(List<String> path) { return workingValues.get(path); }
-    public void set(List<String> path, Object value) { workingValues.put(path, copyIfList(value)); }
+    private Object readLive(ConfigEntryData e) {
+        if (modConfig.getConfigData() != null && modConfig.getConfigData().contains(e.path())) {
+            Object raw = modConfig.getConfigData().get(e.path());
+            Object specVal = e.value().get();
+            if (specVal instanceof Enum<?> en && raw instanceof String str) {
+                for (Object c : en.getDeclaringClass().getEnumConstants())
+                    if (c.toString().equalsIgnoreCase(str)) return c;
+            }
+            if (raw != null) return raw;
+        }
+        return e.value().get();
+    }
 
-    public boolean isModified(ConfigEntryData entry) {
-        return !Objects.equals(workingValues.get(entry.path()), initialValues.get(entry.path()));
+    public ModConfig modConfig() { return modConfig; }
+    public List<ConfigEntryData> entries() { return entries; }
+    public Object get(List<String> path) { return draft.get(path); }
+    public void set(List<String> path, Object val) { draft.put(path, val); }
+
+    public boolean isModified(ConfigEntryData e) {
+        return !Objects.equals(draft.get(e.path()), e.value().getDefault());
     }
 
     public boolean isDirty() {
-        for (ConfigEntryData e : entries) if (isModified(e)) return true;
+        for (ConfigEntryData e : entries)
+            if (!Objects.equals(draft.get(e.path()), readLive(e))) return true;
         return false;
     }
 
-    public void resetEntry(ConfigEntryData entry) { workingValues.put(entry.path(), copyIfList(entry.getDefault())); }
-    public void resetAll() { for (ConfigEntryData e : entries) resetEntry(e); }
+    public void resetEntry(ConfigEntryData e) { draft.put(e.path(), e.value().getDefault()); }
 
-    public void save() {
-        for (ConfigEntryData e : entries) {
-            Object newVal = workingValues.get(e.path());
-            if (!Objects.equals(newVal, e.configValue().get())) {
-                e.configValue().set(copyIfList(newVal));
-                initialValues.put(e.path(), copyIfList(newVal));
-            }
-        }
-        modConfig.save();
+    public void resetAll() {
+        for (ConfigEntryData e : entries) draft.put(e.path(), e.value().getDefault());
     }
 
-    private static Object copyIfList(Object v) {
-        return (v instanceof List<?> list) ? new ArrayList<>(list) : v;
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void save() {
+        for (ConfigEntryData e : entries) {
+            Object val = draft.get(e.path());
+            if (val == null) continue;
+            ((ForgeConfigSpec.ConfigValue) e.value()).set(val);
+            if (modConfig.getConfigData() != null) {
+                modConfig.getConfigData().set(e.path(), val instanceof Enum<?> en ? en.name() : val);
+            }
+        }
+        if (modConfig.getSpec() instanceof ForgeConfigSpec fcs) fcs.save();
+        if (modConfig.getConfigData() instanceof CommentedFileConfig cfc) cfc.save();
     }
 }
