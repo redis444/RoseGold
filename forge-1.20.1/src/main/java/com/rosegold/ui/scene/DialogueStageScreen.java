@@ -39,7 +39,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected String getPersonalityLabel(int slotIndex) { return "DEFAULT"; }
     protected String getVoiceLabel(int slotIndex) { return "AUTO"; }
 
-    protected void onCycleEvent(int dir) { activeLineIndex = 0; speakingSlot = 0; autoPlaying = false; }
+    protected void onCycleEvent(int dir) { activeLineIndex = 0; speakingSlot = 0; autoPlaying = false; lastStepMs = 0L; finishedLineAtMs = 0L; }
     protected void onCyclePersonality(int slotIndex, int dir) {}
     protected void onCycleVoice(int slotIndex, int dir) {}
     protected void onPlayVoicePreview(int slotIndex) {}
