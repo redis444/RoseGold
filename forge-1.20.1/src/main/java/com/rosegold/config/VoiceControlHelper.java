@@ -17,6 +17,7 @@ public final class VoiceControlHelper {
     private static long nextNoteAtMs = 0L;
     private static long cooldownUntilMs = 0L;
     private static SoundEvent activeSound = SoundEvents.NOTE_BLOCK_HARP.value();
+    private static String activeOggFile = "";
     private static float activeBasePitch = 0.96f;
     private static float activeVolume = 0.85f;
     private static String draftCustomOgg = null;
@@ -117,10 +118,7 @@ public final class VoiceControlHelper {
 
         String label = getDisplayLabel(s, e);
         activePitchFromConfig(s);
-        if (label.toLowerCase(Locale.ROOT).endsWith(".ogg") && tryPlayDialoguesCustomOgg(label)) {
-            notesLeft = 0;
-            return;
-        }
+        activeOggFile = label.toLowerCase(Locale.ROOT).endsWith(".ogg") ? label : "";
         activeSound = switch (label.toUpperCase(Locale.ROOT)) {
             case "FLUTE" -> SoundEvents.NOTE_BLOCK_FLUTE.value();
             case "GUITAR" -> SoundEvents.NOTE_BLOCK_GUITAR.value();
@@ -140,7 +138,9 @@ public final class VoiceControlHelper {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getSoundManager() != null) {
             float pitch = activeBasePitch + RNG.nextFloat() * 0.12f;
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(activeSound, pitch, activeVolume));
+            if (activeOggFile.isEmpty() || !tryPlayDialoguesCustomOgg(activeOggFile)) {
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(activeSound, pitch, activeVolume));
+            }
         }
         notesLeft--;
         nextNoteAtMs = now + 95L;
