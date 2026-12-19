@@ -93,9 +93,28 @@ public final class RoseGoldConfigScreen extends Screen {
     private List<String> getCategories(ConfigSession s) { return cachedCategories.isEmpty() ? computeCategories(s) : cachedCategories; }
     private List<ConfigEntryData> getVisible(ConfigSession s) { return cachedVisible; }
 
+    private static boolean isMissingIntegration(String cat) {
+        String low = cat.toLowerCase(Locale.ROOT).trim();
+        var ml = net.minecraftforge.fml.ModList.get();
+        if (low.startsWith("integration")) {
+            String sub = low.contains(" > ") ? low.substring(low.lastIndexOf(" > ") + 3).trim() : low;
+            String flat = sub.replaceAll("[^a-z0-9]", "");
+            String snake = sub.replaceAll("[^a-z0-9]+", "_");
+            if (!flat.isEmpty() && !ml.isLoaded(flat) && !ml.isLoaded(snake)) return true;
+        }
+        if (low.contains("scuba") && !ml.isLoaded("scubagear") && !ml.isLoaded("scuba_gear")) return true;
+        if ((low.contains("text_animator") || low.contains("text animator")) && !ml.isLoaded("textanimator")) return true;
+        if (low.contains("voice_chat") || low.contains("voice chat")) return !ml.isLoaded("voicechat") && !ml.isLoaded("simplevoicechat");
+        if (low.contains("sound_physics") || low.contains("sound physics")) return !ml.isLoaded("sound_physics_remastered") && !ml.isLoaded("soundphysics");
+        return false;
+    }
+
     private List<String> computeCategories(ConfigSession s) {
         Set<String> c = new LinkedHashSet<>();
-        for (ConfigEntryData e : s.entries()) c.add(e.category());
+        for (ConfigEntryData e : s.entries()) {
+            if (VoiceControlHelper.isHiddenCompanion(s.modConfig().getModId(), e) || isMissingIntegration(e.category())) continue;
+            c.add(e.category());
+        }
         return new ArrayList<>(c);
     }
 
@@ -103,6 +122,7 @@ public final class RoseGoldConfigScreen extends Screen {
         String q = searchBox != null ? searchBox.getValue().trim().toLowerCase(Locale.ROOT) : "";
         String modId = s.modConfig().getModId();
         return s.entries().stream()
+            .filter(e -> !VoiceControlHelper.isHiddenCompanion(modId, e) && !isMissingIntegration(e.category()))
             .filter(e -> !q.isEmpty() || selectedCategory == null || e.category().equals(selectedCategory))
             .filter(e -> q.isEmpty()
                 || e.key().toLowerCase(Locale.ROOT).contains(q)
@@ -153,6 +173,13 @@ public final class RoseGoldConfigScreen extends Screen {
                         if (mx >= ctrlX && mx <= ctrlX + ctrlW) {
                             Object cur = s.get(e.path());
                             if (cur instanceof Boolean b) { s.set(e.path(), !b); return true; }
+                            if (VoiceControlHelper.isVoiceSelector(s.modConfig().getModId(), e)) {
+                                int subW = ctrlW - 44;
+                                if (mx < ctrlX + subW) VoiceControlHelper.cycleVoice(s, e, 1);
+                                else if (mx < ctrlX + subW + 22) VoiceControlHelper.playPreview(s, e);
+                                else net.minecraft.Util.getPlatform().openFile(VoiceControlHelper.getSoundsDir(s.modConfig().getModId()));
+                                return true;
+                            }
                             if (cur instanceof Enum<?> en) { Object[] c = en.getDeclaringClass().getEnumConstants(); s.set(e.path(), c[(en.ordinal() + 1) % c.length]); return true; }
                             if (cur instanceof Number && e.minVal() != null) { draggingSlider = e; applySlider(s, e, mx, ctrlX, ctrlW); return true; }
                             if (e.isHexColor() && minecraft != null) { minecraft.setScreen(new HexColorScreen(this, e.key(), String.valueOf(cur), h -> s.set(e.path(), h))); return true; }

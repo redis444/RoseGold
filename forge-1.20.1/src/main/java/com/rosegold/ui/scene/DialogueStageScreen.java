@@ -223,9 +223,9 @@ public abstract class DialogueStageScreen extends Screen {
 
         int dockW = Math.min(220, Math.max(160, width / 3)), dx = width / 2 - dockW / 2, yPers = height - 46, yVoice = height - 24, subW = dockW - 42;
         RoseGoldTheme.drawCard(g, dx + 20, yPers, dockW - 40, 18, 0f, false);
-        g.drawCenteredString(font, "P" + (selectedSlot + 1) + ": " + getPersonalityLabel(selectedSlot), dx + dockW / 2, yPers + 5, RoseGoldTheme.ACCENT_ROSE);
+        RoseGoldTheme.drawFittedCentered(g, font, "P" + (selectedSlot + 1) + ": " + getPersonalityLabel(selectedSlot), dx + dockW / 2, yPers + 5, dockW - 44, RoseGoldTheme.ACCENT_ROSE);
         RoseGoldTheme.drawCard(g, dx + 20, yVoice, subW - 40, 18, 0f, false);
-        g.drawCenteredString(font, getVoiceLabel(selectedSlot), dx + 20 + (subW - 40) / 2, yVoice + 5, RoseGoldTheme.TEXT_PRIMARY);
+        RoseGoldTheme.drawFittedCentered(g, font, getVoiceLabel(selectedSlot), dx + 20 + (subW - 40) / 2, yVoice + 5, subW - 44, RoseGoldTheme.TEXT_PRIMARY);
         g.drawString(font, title, 16, 16, RoseGoldTheme.ACCENT_GOLD);
         super.render(g, mouseX, mouseY, partialTick);
     }
