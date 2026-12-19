@@ -1,10 +1,13 @@
 plugins {
-    id 'net.minecraftforge.gradle' version '6.0.+'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
 }
+
 version = "${minecraft_version}-${mod_version}"
 group = mod_group_id
 base { archivesName = mod_id }
+
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
 minecraft {
     mappings channel: mapping_channel, version: mapping_version
     copyIdeResources = true
@@ -15,9 +18,11 @@ minecraft {
         }
     }
 }
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 }
+
 tasks.named('processResources', ProcessResources).configure {
     var props = [
         minecraft_version: minecraft_version, forge_version: forge_version,
@@ -26,4 +31,5 @@ tasks.named('processResources', ProcessResources).configure {
     inputs.properties props
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand props }
 }
+
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
