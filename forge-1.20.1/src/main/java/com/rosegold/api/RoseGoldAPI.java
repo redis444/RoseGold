@@ -9,6 +9,7 @@ public final class RoseGoldAPI {
     public record ModEntry(String modId, String displayName, String subtitle, ResourceLocation bannerTex, Function<Screen, Screen> screenFactory) {}
 
     private static final Map<String, ModEntry> REGISTERED_MODS = new LinkedHashMap<>();
+    private static final Map<String, Function<Screen, Screen>> SIMULATOR_SCREENS = new HashMap<>();
     private RoseGoldAPI() {}
 
     public static void registerMod(String modId, String displayName, String subtitle, ResourceLocation bannerTex, Function<Screen, Screen> screenFactory) {
@@ -18,17 +19,20 @@ public final class RoseGoldAPI {
     public static void registerCustomConfigScreen(String modId, Function<Screen, Screen> screenFactory) {
         ModEntry old = REGISTERED_MODS.get(modId);
         REGISTERED_MODS.put(modId, new ModEntry(
-            modId,
-            old != null ? old.displayName() : modId,
-            old != null ? old.subtitle() : "",
-            old != null ? old.bannerTex() : null,
-            screenFactory
+            modId, old != null ? old.displayName() : modId, old != null ? old.subtitle() : "",
+            old != null ? old.bannerTex() : null, screenFactory
         ));
     }
 
-    public static Collection<ModEntry> getRegisteredMods() {
-        return Collections.unmodifiableCollection(REGISTERED_MODS.values());
+    public static void registerStageSimulator(String modId, Function<Screen, Screen> simulatorFactory) {
+        SIMULATOR_SCREENS.put(modId, simulatorFactory);
     }
+
+    public static Optional<Function<Screen, Screen>> getStageSimulator(String modId) {
+        return Optional.ofNullable(SIMULATOR_SCREENS.get(modId));
+    }
+
+    public static Collection<ModEntry> getRegisteredMods() { return Collections.unmodifiableCollection(REGISTERED_MODS.values()); }
 
     public static Optional<Function<Screen, Screen>> getCustomConfigScreen(String modId) {
         ModEntry e = REGISTERED_MODS.get(modId);

@@ -56,6 +56,16 @@ public final class RoseGoldConfigScreen extends Screen {
                 b -> { activeTab = idx; selectedCategory = null; targetScroll = 0f; init(); }));
             tabX += 76;
         }
+        if (!sessions.isEmpty()) {
+            String mid = sessions.get(activeTab).modConfig().getModId();
+            var sim = com.rosegold.api.RoseGoldAPI.getStageSimulator(mid);
+            if (sim.isPresent() || "dialogues".equals(mid)) {
+                addRenderableWidget(new RoseButton(anim, "open_sim", width - 146, 32, 130, 18,
+                    Component.literal("Dialogue Simulator"), true, b -> {
+                        if (minecraft != null) minecraft.setScreen(sim.map(f -> f.apply(this)).orElseGet(() -> new com.rosegold.ui.scene.DialogueSimulatorScreen(this)));
+                    }));
+            }
+        }
         int leftW = Math.max(145, (int) (width * 0.26f));
         searchBox = new EditBox(font, 16, 56, leftW - 22, 18, Component.translatable("rosegold.config.search"));
         searchBox.setHint(Component.translatable("rosegold.config.search"));
@@ -103,7 +113,17 @@ public final class RoseGoldConfigScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int btn) {
         if (!sessions.isEmpty() && btn == 0) {
             ConfigSession s = sessions.get(activeTab);
-            int leftW = Math.max(145, (int) (width * 0.26f));
+            if (!sessions.isEmpty()) {
+            String mid = sessions.get(activeTab).modConfig().getModId();
+            var sim = com.rosegold.api.RoseGoldAPI.getStageSimulator(mid);
+            if (sim.isPresent() || "dialogues".equals(mid)) {
+                addRenderableWidget(new RoseButton(anim, "open_sim", width - 146, 32, 130, 18,
+                    Component.literal("Dialogue Simulator"), true, b -> {
+                        if (minecraft != null) minecraft.setScreen(sim.map(f -> f.apply(this)).orElseGet(() -> new com.rosegold.ui.scene.DialogueSimulatorScreen(this)));
+                    }));
+            }
+        }
+        int leftW = Math.max(145, (int) (width * 0.26f));
             if (mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
                 List<String> cats = getCategories(s);
                 int idx = (int) ((my - 80) / 24);
@@ -150,7 +170,17 @@ public final class RoseGoldConfigScreen extends Screen {
         if (!sessions.isEmpty()) {
             ConfigSession s = sessions.get(activeTab); saveBtn.active = s.isDirty();
             String modId = s.modConfig().getModId();
-            int leftW = Math.max(145, (int) (width * 0.26f));
+            if (!sessions.isEmpty()) {
+            String mid = sessions.get(activeTab).modConfig().getModId();
+            var sim = com.rosegold.api.RoseGoldAPI.getStageSimulator(mid);
+            if (sim.isPresent() || "dialogues".equals(mid)) {
+                addRenderableWidget(new RoseButton(anim, "open_sim", width - 146, 32, 130, 18,
+                    Component.literal("Dialogue Simulator"), true, b -> {
+                        if (minecraft != null) minecraft.setScreen(sim.map(f -> f.apply(this)).orElseGet(() -> new com.rosegold.ui.scene.DialogueSimulatorScreen(this)));
+                    }));
+            }
+        }
+        int leftW = Math.max(145, (int) (width * 0.26f));
             List<String> cats = getCategories(s);
             for (int i = 0; i < cats.size(); i++) {
                 int cy = 80 + i * 24; if (cy + 20 > height - 38) break;

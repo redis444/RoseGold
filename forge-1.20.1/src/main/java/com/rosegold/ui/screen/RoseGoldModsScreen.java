@@ -58,7 +58,6 @@ public final class RoseGoldModsScreen extends Screen {
 
         int maxScroll = Math.max(0, myMods.size() * 34 - (height - 60));
         targetScroll = Math.max(0f, Math.min(maxScroll, targetScroll));
-        addRenderableWidget(new RoseButton(anim, "sim", width - 96, 12, 80, 18, Component.literal("Simulator"), false, b -> { if (minecraft != null) minecraft.setScreen(new com.rosegold.ui.scene.DialogueSimulatorScreen(this)); }));
         updateConfigureState();
     }
 
@@ -94,8 +93,7 @@ public final class RoseGoldModsScreen extends Screen {
             int idx = (int) ((my - 36 + anim.get("mods_scroll", 0f)) / 34);
             if (idx >= 0 && idx < myMods.size()) {
                 selectedMod = myMods.get(idx);
-                addRenderableWidget(new RoseButton(anim, "sim", width - 96, 12, 80, 18, Component.literal("Simulator"), false, b -> { if (minecraft != null) minecraft.setScreen(new com.rosegold.ui.scene.DialogueSimulatorScreen(this)); }));
-        updateConfigureState();
+                updateConfigureState();
                 return true;
             }
         }
