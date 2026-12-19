@@ -1,9 +1,8 @@
 package com.rosegold.config;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.ModConfigs;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.*;
 
@@ -11,10 +10,8 @@ public final class ForgeSpecScanner {
     private ForgeSpecScanner() {}
 
     public static List<ModConfig> getModConfigs(String modId) {
-        Optional<? extends ModContainer> container = ModList.get().getModContainerById(modId);
-        if (container.isEmpty()) return List.of();
         try {
-            return new ArrayList<>(container.get().getModConfigs());
+            return new ArrayList<>(ModConfigs.getModConfigs(modId));
         } catch (Throwable ignored) {
             return List.of();
         }

@@ -1,8 +1,8 @@
 package com.rosegold.config;
 
-import com.electronwill.nightconfig.core.file.CommentedFileConfig;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.*;
 
 public final class ConfigSession {
@@ -17,8 +17,8 @@ public final class ConfigSession {
     }
 
     private Object readLive(ConfigEntryData e) {
-        if (modConfig.getConfigData() != null && modConfig.getConfigData().contains(e.path())) {
-            Object raw = modConfig.getConfigData().get(e.path());
+        if (modConfig.getLoadedConfig() != null && modConfig.getLoadedConfig().config().contains(e.path())) {
+            Object raw = modConfig.getLoadedConfig().config().get(e.path());
             Object specVal = e.configValue().get();
             if (specVal instanceof Enum<?> en && raw instanceof String str) {
                 for (Object c : en.getDeclaringClass().getEnumConstants())
@@ -56,11 +56,12 @@ public final class ConfigSession {
             Object val = draft.get(e.path());
             if (val == null) continue;
             ((ModConfigSpec.ConfigValue) e.configValue()).set(val);
-            if (modConfig.getConfigData() != null) {
-                modConfig.getConfigData().set(e.path(), val instanceof Enum<?> en ? en.name() : val);
+            if (modConfig.getLoadedConfig() != null) {
+                modConfig.getLoadedConfig().config().set(e.path(), val instanceof Enum<?> en ? en.name() : val);
             }
         }
-        if (modConfig.getSpec() instanceof ModConfigSpec fcs) fcs.save();
-        if (modConfig.getConfigData() instanceof CommentedFileConfig cfc) cfc.save();
+        IConfigSpec spec = modConfig.getSpec();
+        if (spec instanceof ModConfigSpec mcs) mcs.save();
+        if (modConfig.getLoadedConfig() != null) modConfig.getLoadedConfig().save();
     }
 }
