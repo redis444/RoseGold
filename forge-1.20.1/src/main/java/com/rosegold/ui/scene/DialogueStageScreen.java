@@ -22,6 +22,11 @@ public abstract class DialogueStageScreen extends Screen {
     protected int activeLineIndex = 0;
     private boolean autoPlaying = false;
     private long nextLineAtMs = 0L;
+    private long lineStartedMs = 0L;
+    private int lastSoundedChar = 0;
+    protected int typingMsPerChar = 45;
+    protected int soundEveryNChars = 2;
+    protected int pauseBetweenLinesMs = 950;
 
     protected DialogueStageScreen(Screen parent, Component title) { super(title); this.parent = parent; }
 
@@ -37,7 +42,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected void onCyclePersonality(int slotIndex, int dir) {}
     protected void onCycleVoice(int slotIndex, int dir) {}
     protected void onPlayVoicePreview(int slotIndex) {}
-    protected void onPlayLineAudio(int slotIndex, String text) { onPlayVoicePreview(slotIndex); }
+    protected void onPlayTypingSound(int slotIndex) { onPlayVoicePreview(slotIndex); }
     protected void onOpenSoundsFolder() {}
 
     protected void triggerLine(int index, DialogueLine line) {
@@ -45,7 +50,9 @@ public abstract class DialogueStageScreen extends Screen {
         int slot = Math.max(0, Math.min(participantCount - 1, line.participantIndex()));
         this.speakingSlot = slot;
         this.selectedSlot = slot;
-        onPlayLineAudio(slot, line.text());
+        this.lineStartedMs = System.currentTimeMillis();
+        this.lastSoundedChar = 0;
+        onPlayTypingSound(slot);
     }
 
     @Override
@@ -94,7 +101,7 @@ public abstract class DialogueStageScreen extends Screen {
         autoPlaying = !autoPlaying;
         if (autoPlaying) {
             List<DialogueLine> lines = getDialogueLines();
-            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 1150L); }
+            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * (long) typingMsPerChar + pauseBetweenLinesMs); }
             else autoPlaying = false;
         }
         init();
@@ -148,7 +155,7 @@ public abstract class DialogueStageScreen extends Screen {
         if (autoPlaying && System.currentTimeMillis() >= nextLineAtMs) {
             List<DialogueLine> lines = getDialogueLines();
             int next = activeLineIndex + 1;
-            if (next < lines.size()) { triggerLine(next, lines.get(next)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 1150L); }
+            if (next < lines.size()) { triggerLine(next, lines.get(next)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * (long) typingMsPerChar + pauseBetweenLinesMs); }
             else { autoPlaying = false; init(); }
         }
 
@@ -192,7 +199,22 @@ public abstract class DialogueStageScreen extends Screen {
             boolean hov = mouseX >= cx && mouseX <= cx + centerW && mouseY >= y && mouseY <= y + 20;
             boolean act = (i == activeLineIndex);
             RoseGoldTheme.drawCard(g, cx, y, centerW, 20, anim.smooth("dl_" + i, (hov || act) ? 1f : 0f, 12f), act);
-            String cut = font.plainSubstrByWidth(line.text(), centerW - 14);
+            String full = line.text();
+            String shown = full;
+            if (i == activeLineIndex && lineStartedMs > 0L) {
+                int vis = Math.max(1, Math.min(full.length(), (int) ((System.currentTimeMillis() - lineStartedMs) / Math.max(15, typingMsPerChar)) + 1));
+                shown = full.substring(0, vis);
+                if (vis > lastSoundedChar) {
+                    for (int c = lastSoundedChar; c < vis; c++) {
+                        if ((c + 1) % Math.max(1, soundEveryNChars) == 0 && !Character.isWhitespace(full.charAt(c))) {
+                            onPlayTypingSound(speakingSlot);
+                            break;
+                        }
+                    }
+                    lastSoundedChar = vis;
+                }
+            }
+            String cut = font.plainSubstrByWidth(shown, centerW - 14);
             g.drawCenteredString(font, cut, cx + centerW / 2, y + 6, line.color());
             if (hov && !cut.equals(line.text())) g.renderTooltip(font, font.split(Component.literal(line.text()), 260), mouseX, mouseY);
         }
