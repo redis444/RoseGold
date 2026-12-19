@@ -101,6 +101,9 @@ public final class RoseGoldModsScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         anim.beginFrame();
         parallax.updateCursor(mouseX, mouseY, width, height);

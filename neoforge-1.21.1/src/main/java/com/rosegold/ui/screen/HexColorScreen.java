@@ -72,6 +72,9 @@ public final class HexColorScreen extends Screen {
     public boolean mouseReleased(double mx, double my, int btn) { draggingChannel = -1; return super.mouseReleased(mx, my, btn); }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         anim.beginFrame();
         RoseGoldTheme.drawBackdrop(g, width, height, 0, 0);
