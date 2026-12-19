@@ -78,7 +78,7 @@ public final class RoseGoldConfigScreen extends Screen {
         searchBox.setHint(Component.translatable("rosegold.config.search"));
         searchBox.setResponder(q -> { targetScroll = 0f; rebuildCache(); });
         addRenderableWidget(searchBox);
-        saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20, Component.translatable("rosegold.config.save"), true, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).save(); });
+        saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20, Component.translatable("rosegold.config.save"), true, b -> { if (!sessions.isEmpty()) { sessions.get(activeTab).save(); VoiceControlHelper.notifyDialoguesSync(); } });
         addRenderableWidget(saveBtn);
         addRenderableWidget(new RoseButton(anim, "reset", 118, height - 30, 96, 20, Component.translatable("rosegold.config.reset_all"), false, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).resetAll(); }));
         addRenderableWidget(new RoseButton(anim, "back", width - 96, height - 30, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose()));
@@ -172,6 +172,13 @@ public final class RoseGoldConfigScreen extends Screen {
                         if (mx >= width - 38 && mx <= width - 18) { s.resetEntry(e); return true; }
                         if (mx >= ctrlX && mx <= ctrlX + ctrlW) {
                             Object cur = s.get(e.path());
+                            if (VoiceControlHelper.isVoiceSelector(s.modConfig().getModId(), e)) {
+                                int subW = ctrlW - 44;
+                                if (mx < ctrlX + subW) VoiceControlHelper.cycleVoice(s, e, 1);
+                                else if (mx < ctrlX + subW + 22) VoiceControlHelper.playPreview(s, e);
+                                else net.minecraft.Util.getPlatform().openFile(VoiceControlHelper.getSoundsDir(s.modConfig().getModId()));
+                                return true;
+                            }
                             if (cur instanceof Boolean b) { s.set(e.path(), !b); return true; }
                             if (VoiceControlHelper.isVoiceSelector(s.modConfig().getModId(), e)) {
                                 int subW = ctrlW - 44;

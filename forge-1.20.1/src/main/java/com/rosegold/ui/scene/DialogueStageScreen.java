@@ -186,7 +186,7 @@ public abstract class DialogueStageScreen extends Screen {
 
         int evW = Math.min(200, Math.max(115, width / 3)), evX = width / 2 - evW / 2;
         RoseGoldTheme.drawCard(g, evX, 34, evW, 18, 0f, true);
-        g.drawCenteredString(font, font.plainSubstrByWidth(getEventLabel(), evW - 12), width / 2, 39, RoseGoldTheme.ACCENT_GOLD);
+        RoseGoldTheme.drawFittedCentered(g, font, getEventLabel(), width / 2, 39, evW - 10, RoseGoldTheme.ACCENT_GOLD);
 
         List<DialogueLine> lines = getDialogueLines();
         int startY = 80, centerW = Math.min(230, Math.max(130, width / 3)), cx = width / 2 - centerW / 2;

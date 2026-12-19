@@ -131,6 +131,10 @@ public final class VoiceControlHelper {
         } catch (Throwable ignored) { return false; }
     }
 
+    public static void notifyDialoguesSync() {
+        try { Class.forName("com.dialogues.client.ClientDialogueHandler").getMethod("syncVoiceToServer").invoke(null); } catch (Throwable ignored) {}
+    }
+
     private static ConfigEntryData findCustomEntry(ConfigSession s) {
         for (ConfigEntryData item : s.entries())
             if (item.key().replace("_", "").toLowerCase(Locale.ROOT).endsWith("customvoicefile")) return item;
