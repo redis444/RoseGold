@@ -16,9 +16,9 @@ public abstract class DialogueStageScreen extends Screen {
     protected final Screen parent;
     protected final AnimationEngine anim = new AnimationEngine();
     protected final ParallaxCanvas parallax = new ParallaxCanvas(anim);
-    protected int participantCount = 1; // 1..4
-    protected int selectedSlot = 0;     // 0..3
-    protected int speakingSlot = 0;     // 0..3
+    protected int participantCount = 1;
+    protected int selectedSlot = 0;
+    protected int speakingSlot = 0;
     protected int activeLineIndex = 0;
     private boolean autoPlaying = false;
     private long lastStepMs = 0L;
@@ -104,24 +104,21 @@ public abstract class DialogueStageScreen extends Screen {
         autoPlaying = !autoPlaying;
         if (autoPlaying) {
             List<DialogueLine> lines = getDialogueLines();
-            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); }
+            if (!lines.isEmpty()) triggerLine(0, lines.get(0));
             else autoPlaying = false;
         }
         init();
     }
 
     private int[] getSlotRect(int slot) {
-        int fw = Math.min(132, Math.max(84, width / 6));
-        int fh = (int) (fw * 1.45f);
-        int bw = (int) (fw * 0.82f);
-        int bh = (int) (fh * 0.82f);
-        int fy = height - fh - 38;
-        int by = fy - 14;
+        int fw = Math.min(132, Math.max(84, width / 6)), fh = (int) (fw * 1.45f);
+        int bw = (int) (fw * 0.82f), bh = (int) (fh * 0.82f);
+        int fy = height - fh - 38, by = fy - 14;
         return switch (slot) {
-            case 0 -> new int[]{14, fy, fw, fh, 26};                        // Front Left (P1)
-            case 1 -> new int[]{width - fw - 14, fy, fw, fh, 26};           // Front Right (P2)
-            case 2 -> new int[]{14 + (int) (fw * 0.78f), by, bw, bh, 15};   // Back Left (P3)
-            default -> new int[]{width - bw - 14 - (int) (fw * 0.78f), by, bw, bh, 15}; // Back Right (P4)
+            case 0 -> new int[]{14, fy, fw, fh, 26};
+            case 1 -> new int[]{width - fw - 14, fy, fw, fh, 26};
+            case 2 -> new int[]{14 + (int) (fw * 0.78f), by, bw, bh, 15};
+            default -> new int[]{width - bw - 14 - (int) (fw * 0.78f), by, bw, bh, 15};
         };
     }
 
@@ -132,33 +129,33 @@ public abstract class DialogueStageScreen extends Screen {
             int startY = 80, centerW = Math.min(230, Math.max(130, width / 3)), cx = width / 2 - centerW / 2;
             for (int i = 0; i < lines.size(); i++) {
                 int y = startY + i * 24;
-                if (mx >= cx && mx <= cx + centerW && my >= y && my <= y + 20) {
-                    autoPlaying = false;
-                    triggerLine(i, lines.get(i));
-                    return true;
-                }
+                if (mx >= cx && mx <= cx + centerW && my >= y && my <= y + 20) { autoPlaying = false; triggerLine(i, lines.get(i)); return true; }
             }
-            int[] order = {0, 1, 2, 3};
-            for (int slot : order) {
-                if (slot >= participantCount) continue;
+            for (int slot = 0; slot < participantCount; slot++) {
                 int[] r = getSlotRect(slot);
-                if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) {
-                    selectedSlot = slot;
-                    speakingSlot = slot;
-                    return true;
-                }
+                if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) { selectedSlot = slot; speakingSlot = slot; return true; }
             }
         }
         return super.mouseClicked(mx, my, btn);
     }
 
+    private static boolean isDots(String s, int idx) {
+        if (idx < 0 || idx >= s.length()) return false;
+        if (s.charAt(idx) == 0x2026) return true;
+        if (s.charAt(idx) != '.') return false;
+        int run = 1;
+        for (int i = idx - 1; i >= 0 && s.charAt(i) == '.'; i--) run++;
+        for (int i = idx + 1; i < s.length() && s.charAt(i) == '.'; i++) run++;
+        return run >= 3;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         anim.beginFrame(); parallax.updateCursor(mouseX, mouseY, width, height);
-        if (autoPlaying && System.currentTimeMillis() >= nextLineAtMs) {
+        if (autoPlaying && finishedLineAtMs > 0L && (System.currentTimeMillis() - finishedLineAtMs) >= pauseBetweenLinesMs) {
             List<DialogueLine> lines = getDialogueLines();
             int next = activeLineIndex + 1;
-            if (next < lines.size()) { triggerLine(next, lines.get(next)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * (long) typingMsPerChar + pauseBetweenLinesMs); }
+            if (next < lines.size()) triggerLine(next, lines.get(next));
             else { autoPlaying = false; init(); }
         }
 
@@ -166,21 +163,17 @@ public abstract class DialogueStageScreen extends Screen {
         if (bg != null) parallax.renderLayer(g, bg, -24, -16, width + 48, height + 32, 10f, 1.0f);
         else RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(10f), parallax.offsetY(10f));
 
-        // Render back row first (P3=2, P4=3), then front row (P1=0, P2=1)
         int[] drawOrder = {2, 3, 0, 1};
         for (int slot : drawOrder) {
-            if (slot > participantCount) continue; // Only show next ghost slot
+            if (slot > participantCount) continue;
             boolean isGhost = (slot == participantCount);
             boolean isSpeaking = !isGhost && (speakingSlot == slot);
-            float targetAlpha = isGhost ? 0.24f : (isSpeaking || participantCount == 1 ? 1.0f : 0.50f);
-            float alpha = anim.smooth("slot_a_" + slot, targetAlpha, 9.0f);
+            float alpha = anim.smooth("slot_a_" + slot, isGhost ? 0.24f : (isSpeaking || participantCount == 1 ? 1.0f : 0.50f), 9.0f);
             int[] r = getSlotRect(slot);
             ResourceLocation tex = getCharacterTexture(slot);
-            if (tex != null) {
-                parallax.renderLayer(g, tex, r[0], r[1], r[2], r[3], r[4], alpha);
-            } else {
-                g.pose().pushPose();
-                g.pose().translate(parallax.offsetX(r[4]), parallax.offsetY(r[4]), 0f);
+            if (tex != null) parallax.renderLayer(g, tex, r[0], r[1], r[2], r[3], r[4], alpha);
+            else {
+                g.pose().pushPose(); g.pose().translate(parallax.offsetX(r[4]), parallax.offsetY(r[4]), 0f);
                 int aByte = (int) (alpha * 180) << 24;
                 g.fill(r[0] + 12, r[1] + 24, r[0] + r[2] - 12, r[1] + r[3], aByte | 0x261C20);
                 int headS = r[2] / 3;
@@ -202,18 +195,15 @@ public abstract class DialogueStageScreen extends Screen {
             boolean hov = mouseX >= cx && mouseX <= cx + centerW && mouseY >= y && mouseY <= y + 20;
             boolean act = (i == activeLineIndex);
             RoseGoldTheme.drawCard(g, cx, y, centerW, 20, anim.smooth("dl_" + i, (hov || act) ? 1f : 0f, 12f), act);
-            String full = line.text();
-            String shown = full;
-            if (i == activeLineIndex && lastStepMs > 0L && !full.isEmpty()) {
+            String full = line.text(), shown = full;
+            if (act && lastStepMs > 0L && !full.isEmpty()) {
                 long now = System.currentTimeMillis();
-                double rem = Math.max(0L, now - lastStepMs);
-                lastStepMs = now;
+                double rem = Math.max(0L, now - lastStepMs); lastStepMs = now;
                 double stepMs = Math.max(20.0, typingMsPerChar);
                 while (rem > 0.0 && charProgress < full.length()) {
                     int idx = Math.min(full.length() - 1, (int) charProgress);
-                    boolean dots = isDots(full, idx);
-                    boolean afterDots = idx > 0 && isDots(full, idx - 1) && !dots;
-                    double eff = stepMs * (dots ? 3.5 : (afterDots ? 8.0 : 1.0));
+                    boolean dots = isDots(full, idx), after = idx > 0 && isDots(full, idx - 1) && !dots;
+                    double eff = stepMs * (dots ? 3.5 : (after ? 8.0 : 1.0));
                     double toNext = (Math.floor(charProgress) + 1.0 - charProgress) * eff;
                     if (rem >= toNext) { rem -= toNext; charProgress = Math.floor(charProgress) + 1.0; }
                     else { charProgress += rem / eff; rem = 0.0; }
@@ -222,10 +212,7 @@ public abstract class DialogueStageScreen extends Screen {
                 shown = full.substring(0, vis);
                 if (vis > lastSoundedChar) {
                     for (int c = lastSoundedChar; c < vis; c++) {
-                        if ((isDots(full, c) || (c + 1) % Math.max(1, soundEveryNChars) == 0) && !Character.isWhitespace(full.charAt(c))) {
-                            onPlayTypingSound(speakingSlot);
-                            break;
-                        }
+                        if ((isDots(full, c) || (c + 1) % Math.max(1, soundEveryNChars) == 0) && !Character.isWhitespace(full.charAt(c))) { onPlayTypingSound(speakingSlot); break; }
                     }
                     lastSoundedChar = vis;
                 }
@@ -233,7 +220,7 @@ public abstract class DialogueStageScreen extends Screen {
             }
             String cut = font.plainSubstrByWidth(shown, centerW - 14);
             g.drawCenteredString(font, cut, cx + centerW / 2, y + 6, line.color());
-            if (hov && !cut.equals(line.text())) g.renderTooltip(font, font.split(Component.literal(line.text()), 260), mouseX, mouseY);
+            if (hov && !cut.equals(full)) g.renderTooltip(font, font.split(Component.literal(full), 260), mouseX, mouseY);
         }
 
         int dockW = Math.min(220, Math.max(160, width / 3)), dx = width / 2 - dockW / 2, yPers = height - 46, yVoice = height - 24, subW = dockW - 42;
@@ -241,7 +228,6 @@ public abstract class DialogueStageScreen extends Screen {
         g.drawCenteredString(font, "P" + (selectedSlot + 1) + ": " + getPersonalityLabel(selectedSlot), dx + dockW / 2, yPers + 5, RoseGoldTheme.ACCENT_ROSE);
         RoseGoldTheme.drawCard(g, dx + 20, yVoice, subW - 40, 18, 0f, false);
         g.drawCenteredString(font, getVoiceLabel(selectedSlot), dx + 20 + (subW - 40) / 2, yVoice + 5, RoseGoldTheme.TEXT_PRIMARY);
-
         g.drawString(font, title, 16, 16, RoseGoldTheme.ACCENT_GOLD);
         super.render(g, mouseX, mouseY, partialTick);
     }
