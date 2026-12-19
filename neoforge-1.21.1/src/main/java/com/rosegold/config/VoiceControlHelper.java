@@ -107,11 +107,7 @@ public final class VoiceControlHelper {
         String fn = fileName == null ? "" : fileName;
         var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
         if (b != null) { b.onSelectOgg(fn); return; }
-        try {
-            Class.forName("com.dialogues.client.CustomVoiceSoundManager")
-                .getMethod("setSelectedCustomFile", String.class)
-                .invoke(null, fn);
-        } catch (Throwable ignored) {}
+        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge(); if (b != null) b.onSelectOgg(fileName == null ? "" : fileName);
     }
 
     public static void playPreview(ConfigSession s, ConfigEntryData e) {
@@ -160,19 +156,16 @@ public final class VoiceControlHelper {
         }
     }
 
-            private static boolean tryPlayDialoguesCustomOgg(String fileName) {
+                private static boolean tryPlayDialoguesCustomOgg(String fileName) {
+        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
+        if (b == null) return false;
         Minecraft mc = Minecraft.getInstance();
         UUID id = mc.player != null ? mc.player.getUUID() : new UUID(0L, 1L);
-        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
-        if (b != null) return b.playOgg(mc, id, fileName, activeBasePitch, activeVolume);
-        try {
-            Class<?> cls = Class.forName("com.dialogues.client.CustomVoiceSoundManager");
-            var m = cls.getMethod("tryPlayCustomVoice", Minecraft.class, UUID.class, String.class, float.class, float.class);
-            return Boolean.TRUE.equals(m.invoke(null, mc, id, fileName, activeBasePitch, activeVolume));
-        } catch (Throwable ignored) { return false; }
+        return b.playOgg(mc, id, fileName, activeBasePitch, activeVolume);
     }
 
-    public static void notifyDialoguesSync() {
-        try { Class.forName("com.dialogues.client.ClientDialogueHandler").getMethod("syncVoiceToServer").invoke(null); } catch (Throwable ignored) {}
+        public static void notifyDialoguesSync() {
+        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
+        if (b != null) b.syncToServer();
     }
 }

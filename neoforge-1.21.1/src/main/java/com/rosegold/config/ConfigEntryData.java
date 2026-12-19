@@ -1,7 +1,6 @@
 package com.rosegold.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
-import java.lang.reflect.Field;
 import java.util.List;
 
 public record ConfigEntryData(
@@ -21,23 +20,22 @@ public record ConfigEntryData(
         return def instanceof String s && s.matches("^#[0-9A-Fa-f]{6}$");
     }
 
-    public static Double[] extractRange(ModConfigSpec.ValueSpec vs) {
-        try {
-            Field f = ModConfigSpec.ValueSpec.class.getDeclaredField("range");
-            f.setAccessible(true);
-            Object range = f.get(vs);
-            if (range != null) {
-                Field minF = range.getClass().getDeclaredField("min");
-                Field maxF = range.getClass().getDeclaredField("max");
-                minF.setAccessible(true);
-                maxF.setAccessible(true);
-                Object min = minF.get(range);
-                Object max = maxF.get(range);
-                if (min instanceof Number n1 && max instanceof Number n2) {
-                    return new Double[]{n1.doubleValue(), n2.doubleValue()};
-                }
+        public static Double[] extractRange(net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs) {
+        if (vs == null) return new Double[]{null, null};
+        Object r = vs.getRange();
+        if (r != null) {
+            String s = r.toString();
+            int idx = s.indexOf("..");
+            if (idx > 0) {
+                try {
+                    String left = s.substring(0, idx).replaceAll("[^0-9.\\-E]", "");
+                    String right = s.substring(idx + 2).replaceAll("[^0-9.\\-E]", "");
+                    if (!left.isEmpty() && !right.isEmpty()) {
+                        return new Double[]{Double.parseDouble(left), Double.parseDouble(right)};
+                    }
+                } catch (Throwable ignored) {}
             }
-        } catch (Throwable ignored) {}
+        }
         return new Double[]{null, null};
     }
 }
