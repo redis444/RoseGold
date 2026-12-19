@@ -98,6 +98,9 @@ public final class ListEditorScreen extends Screen {
             String s = items.get(i);
             String shortS = font.plainSubstrByWidth(s, w - 36);
             g.drawString(font, shortS, x + 8, y + 7, RoseGoldTheme.TEXT_PRIMARY);
+            if (mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 22 && !shortS.equals(s)) {
+                g.renderTooltip(font, font.split(Component.literal(s), 280), mouseX, mouseY);
+            }
             g.drawCenteredString(font, "x", x + w - 12, y + 7, RoseGoldTheme.ACCENT_ROSE);
         }
         g.disableScissor();

@@ -51,9 +51,9 @@ public abstract class DialogueStageScreen extends Screen {
     protected void init() {
         clearWidgets();
         int topY = 12, rightX = width - 14;
-        addRenderableWidget(new RoseButton(anim, "back", rightX - 92, topY, 92, 18,
-            Component.literal("Back to Config"), false, b -> onClose()));
-        rightX -= 96;
+        addRenderableWidget(new RoseButton(anim, "back", rightX - 58, topY, 58, 18,
+            Component.translatable("rosegold.config.back"), false, b -> onClose()));
+        rightX -= 62;
 
         if (participantCount > 1) {
             addRenderableWidget(new RoseButton(anim, "rem_p", rightX - 20, topY, 20, 18, Component.literal("-"), false, b -> {
@@ -78,7 +78,7 @@ public abstract class DialogueStageScreen extends Screen {
         addRenderableWidget(new RoseButton(anim, "ev_prev", evX - 20, 34, 18, 18, Component.literal("<"), false, b -> onCycleEvent(-1)));
         addRenderableWidget(new RoseButton(anim, "ev_next", evX + evW + 2, 34, 18, 18, Component.literal(">"), false, b -> onCycleEvent(1)));
         addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16,
-            Component.literal(autoPlaying ? "Stop" : "> Play"), true, b -> toggleAutoPlay()));
+            Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
 
         int dockW = Math.min(220, Math.max(160, width / 3));
         int dx = width / 2 - dockW / 2, yPers = height - 46, yVoice = height - 24, subW = dockW - 42;
@@ -191,7 +191,9 @@ public abstract class DialogueStageScreen extends Screen {
             boolean hov = mouseX >= cx && mouseX <= cx + centerW && mouseY >= y && mouseY <= y + 20;
             boolean act = (i == activeLineIndex);
             RoseGoldTheme.drawCard(g, cx, y, centerW, 20, anim.smooth("dl_" + i, (hov || act) ? 1f : 0f, 12f), act);
-            g.drawCenteredString(font, font.plainSubstrByWidth(line.text(), centerW - 14), cx + centerW / 2, y + 6, line.color());
+            String cut = font.plainSubstrByWidth(line.text(), centerW - 14);
+            g.drawCenteredString(font, cut, cx + centerW / 2, y + 6, line.color());
+            if (hov && !cut.equals(line.text())) g.renderTooltip(font, font.split(Component.literal(line.text()), 260), mouseX, mouseY);
         }
 
         int dockW = Math.min(220, Math.max(160, width / 3)), dx = width / 2 - dockW / 2, yPers = height - 46, yVoice = height - 24, subW = dockW - 42;

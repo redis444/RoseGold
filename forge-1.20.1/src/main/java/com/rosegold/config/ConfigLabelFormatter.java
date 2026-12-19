@@ -16,6 +16,8 @@ public final class ConfigLabelFormatter {
         for (String k : keys) {
             if (I18n.exists(k)) return I18n.get(k);
         }
+        if ("phrases_en".equalsIgnoreCase(rawCat)) return "[EN] Phrases";
+        if ("phrases_ru".equalsIgnoreCase(rawCat)) return "[RU] Phrases";
         String[] parts = rawCat.split(" > ");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.length; i++) {

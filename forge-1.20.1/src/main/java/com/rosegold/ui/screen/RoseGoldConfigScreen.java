@@ -183,7 +183,7 @@ public final class RoseGoldConfigScreen extends Screen {
         int leftW = Math.max(145, (int) (width * 0.26f));
             List<String> cats = getCategories(s);
             for (int i = 0; i < cats.size(); i++) {
-                int cy = 80 + i * 24; if (cy + 20 > height - 38) break;
+                int cy = 80 + i * 24; if (cy + 20 > height - 38) continue;
                 boolean act = cats.get(i).equals(selectedCategory);
                 RoseGoldTheme.drawCard(g, 16, cy, leftW - 22, 20, act ? 1f : 0f, act);
                 String catLabel = ConfigLabelFormatter.formatCategory(modId, cats.get(i));
@@ -204,7 +204,10 @@ public final class RoseGoldConfigScreen extends Screen {
                 ConfigRowHelper.renderControl(g, font, anim, s, e, ctrlX, y, ctrlW);
                 RoseGoldTheme.drawCard(g, width - 38, y + 4, 20, 20, 0f, false);
                 g.drawCenteredString(font, "R", width - 28, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
-                if (hov && !e.comment().isEmpty()) tip = font.split(Component.literal(e.comment()), 240);
+                if (hov) {
+                    String fullTip = prettyKey + (e.comment().isEmpty() ? "" : "\n\u00A77" + e.comment());
+                    tip = font.split(Component.literal(fullTip), 250);
+                }
             }
             g.disableScissor();
         }
