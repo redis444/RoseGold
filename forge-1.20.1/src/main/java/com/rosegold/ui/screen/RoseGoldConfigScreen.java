@@ -25,6 +25,7 @@ public final class RoseGoldConfigScreen extends Screen {
     private final ParallaxCanvas parallax = new ParallaxCanvas(anim);
     private RoseButton saveBtn;
     private float targetScroll = 0f;
+    private float targetCatScroll = 0f;
     private ConfigEntryData draggingSlider = null;
 
     public RoseGoldConfigScreen(Screen parent, String modTitle, List<ModConfig> configs) {
@@ -67,7 +68,9 @@ public final class RoseGoldConfigScreen extends Screen {
             }
         }
         int leftW = Math.max(145, (int) (width * 0.26f));
-        searchBox = new EditBox(font, 16, 56, leftW - 22, 18, Component.translatable("rosegold.config.search"));
+        searchBox = new EditBox(font, 22, 61, leftW - 34, 12, Component.translatable("rosegold.config.search"));
+        searchBox.setBordered(false);
+        searchBox.setTextColor(RoseGoldTheme.TEXT_PRIMARY);
         searchBox.setHint(Component.translatable("rosegold.config.search"));
         searchBox.setResponder(q -> targetScroll = 0f);
         addRenderableWidget(searchBox);
@@ -103,6 +106,12 @@ public final class RoseGoldConfigScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
         if (sessions.isEmpty()) return false;
+        int leftW = Math.max(145, (int) (width * 0.26f));
+        if (mx <= leftW) {
+            int maxCat = Math.max(0, getCategories(sessions.get(activeTab)).size() * 21 - (height - 118));
+            targetCatScroll = Math.max(0f, Math.min(maxCat, targetCatScroll - (float) delta * 21f));
+            return true;
+        }
         int max = Math.max(0, getVisible(sessions.get(activeTab)).size() * 32 - (height - 96));
         targetScroll = Math.max(0f, Math.min(max, targetScroll - (float) delta * 26f));
         return true;
@@ -126,7 +135,7 @@ public final class RoseGoldConfigScreen extends Screen {
         int leftW = Math.max(145, (int) (width * 0.26f));
             if (mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
                 List<String> cats = getCategories(s);
-                int idx = (int) ((my - 80) / 24);
+                int idx = (int) ((my - 80 + anim.get("cat_scroll", 0f)) / 21);
                 if (idx >= 0 && idx < cats.size()) { selectedCategory = cats.get(idx); if (searchBox != null) searchBox.setValue(""); targetScroll = 0f; return true; }
             }
             int rightX = leftW + 8, ctrlW = 136, ctrlX = width - 44 - ctrlW;
@@ -181,14 +190,19 @@ public final class RoseGoldConfigScreen extends Screen {
             }
         }
         int leftW = Math.max(145, (int) (width * 0.26f));
+            RoseGoldTheme.drawCard(g, 16, 56, leftW - 22, 18, searchBox != null && searchBox.isFocused() ? 1f : 0f, searchBox != null && searchBox.isFocused());
+            float catScroll = anim.smooth("cat_scroll", targetCatScroll, 14f);
+            g.enableScissor(14, 80, leftW - 4, height - 38);
             List<String> cats = getCategories(s);
             for (int i = 0; i < cats.size(); i++) {
-                int cy = 80 + i * 24; if (cy + 20 > height - 38) continue;
+                int cy = (int) (80 + i * 21 - catScroll);
+                if (cy + 19 < 80 || cy > height - 38) continue;
                 boolean act = cats.get(i).equals(selectedCategory);
-                RoseGoldTheme.drawCard(g, 16, cy, leftW - 22, 20, act ? 1f : 0f, act);
+                RoseGoldTheme.drawCard(g, 16, cy, leftW - 22, 19, act ? 1f : 0f, act);
                 String catLabel = ConfigLabelFormatter.formatCategory(modId, cats.get(i));
                 g.drawString(font, font.plainSubstrByWidth(catLabel, leftW - 34), 24, cy + 6, act ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
             }
+            g.disableScissor();
             int rightX = leftW + 8, rightW = width - rightX - 16, ctrlW = 136, ctrlX = width - 44 - ctrlW;
             float scroll = anim.smooth("cfg_scroll", targetScroll, 14f);
             g.enableScissor(rightX - 2, 56, width - 14, height - 38);

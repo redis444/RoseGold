@@ -21,8 +21,9 @@ public abstract class DialogueStageScreen extends Screen {
     protected int speakingSlot = 0;     // 0..3
     protected int activeLineIndex = 0;
     private boolean autoPlaying = false;
-    private long nextLineAtMs = 0L;
-    private long lineStartedMs = 0L;
+    private long lastStepMs = 0L;
+    private double charProgress = 0.0;
+    private long finishedLineAtMs = 0L;
     private int lastSoundedChar = 0;
     protected int typingMsPerChar = 45;
     protected int soundEveryNChars = 2;
@@ -50,8 +51,10 @@ public abstract class DialogueStageScreen extends Screen {
         int slot = Math.max(0, Math.min(participantCount - 1, line.participantIndex()));
         this.speakingSlot = slot;
         this.selectedSlot = slot;
-        this.lineStartedMs = System.currentTimeMillis();
-        this.lastSoundedChar = 0;
+        this.lastStepMs = System.currentTimeMillis();
+        this.charProgress = 1.0;
+        this.finishedLineAtMs = 0L;
+        this.lastSoundedChar = 1;
         onPlayTypingSound(slot);
     }
 
@@ -101,7 +104,7 @@ public abstract class DialogueStageScreen extends Screen {
         autoPlaying = !autoPlaying;
         if (autoPlaying) {
             List<DialogueLine> lines = getDialogueLines();
-            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * (long) typingMsPerChar + pauseBetweenLinesMs); }
+            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); }
             else autoPlaying = false;
         }
         init();
@@ -201,18 +204,32 @@ public abstract class DialogueStageScreen extends Screen {
             RoseGoldTheme.drawCard(g, cx, y, centerW, 20, anim.smooth("dl_" + i, (hov || act) ? 1f : 0f, 12f), act);
             String full = line.text();
             String shown = full;
-            if (i == activeLineIndex && lineStartedMs > 0L) {
-                int vis = Math.max(1, Math.min(full.length(), (int) ((System.currentTimeMillis() - lineStartedMs) / Math.max(15, typingMsPerChar)) + 1));
+            if (i == activeLineIndex && lastStepMs > 0L && !full.isEmpty()) {
+                long now = System.currentTimeMillis();
+                double rem = Math.max(0L, now - lastStepMs);
+                lastStepMs = now;
+                double stepMs = Math.max(20.0, typingMsPerChar);
+                while (rem > 0.0 && charProgress < full.length()) {
+                    int idx = Math.min(full.length() - 1, (int) charProgress);
+                    boolean dots = isDots(full, idx);
+                    boolean afterDots = idx > 0 && isDots(full, idx - 1) && !dots;
+                    double eff = stepMs * (dots ? 3.5 : (afterDots ? 8.0 : 1.0));
+                    double toNext = (Math.floor(charProgress) + 1.0 - charProgress) * eff;
+                    if (rem >= toNext) { rem -= toNext; charProgress = Math.floor(charProgress) + 1.0; }
+                    else { charProgress += rem / eff; rem = 0.0; }
+                }
+                int vis = Math.max(1, Math.min(full.length(), (int) charProgress));
                 shown = full.substring(0, vis);
                 if (vis > lastSoundedChar) {
                     for (int c = lastSoundedChar; c < vis; c++) {
-                        if ((c + 1) % Math.max(1, soundEveryNChars) == 0 && !Character.isWhitespace(full.charAt(c))) {
+                        if ((isDots(full, c) || (c + 1) % Math.max(1, soundEveryNChars) == 0) && !Character.isWhitespace(full.charAt(c))) {
                             onPlayTypingSound(speakingSlot);
                             break;
                         }
                     }
                     lastSoundedChar = vis;
                 }
+                if (vis >= full.length() && finishedLineAtMs == 0L) finishedLineAtMs = now;
             }
             String cut = font.plainSubstrByWidth(shown, centerW - 14);
             g.drawCenteredString(font, cut, cx + centerW / 2, y + 6, line.color());
