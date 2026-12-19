@@ -6,17 +6,20 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraftforge.fml.loading.FMLPaths;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 
 public final class VoiceControlHelper {
     private static final Random RNG = new Random();
-    private static final List<String> FALLBACK_VOICES = List.of("AUTO", "HARP", "FLUTE", "GUITAR", "XYLOPHONE", "BANJO", "BASS");
     private static int notesLeft = 0;
     private static long nextNoteAtMs = 0L;
     private static long cooldownUntilMs = 0L;
     private static SoundEvent activeSound = SoundEvents.NOTE_BLOCK_HARP.value();
     private static float activeBasePitch = 0.96f;
     private static float activeVolume = 0.85f;
+    private static String draftCustomOgg = null;
 
     private VoiceControlHelper() {}
 
@@ -44,13 +47,23 @@ public final class VoiceControlHelper {
         return out;
     }
 
+    private static String readSavedOgg(String modId) {
+        if (draftCustomOgg != null) return draftCustomOgg;
+        try {
+            Path p = FMLPaths.CONFIGDIR.get().resolve(modId).resolve("selected_voice.txt");
+            if (Files.isRegularFile(p)) {
+                draftCustomOgg = Files.readString(p, StandardCharsets.UTF_8).trim();
+                return draftCustomOgg;
+            }
+        } catch (Throwable ignored) {}
+        draftCustomOgg = "";
+        return "";
+    }
+
     public static String getDisplayLabel(ConfigSession s, ConfigEntryData e) {
-        ConfigEntryData customEntry = findCustomEntry(s);
-        if (customEntry != null) {
-            Object rawCustom = s.get(customEntry.path());
-            String curFile = rawCustom == null ? "" : String.valueOf(rawCustom).trim();
-            if (!curFile.isEmpty()) return curFile;
-        }
+        String modId = s.modConfig().getModId();
+        String ogg = readSavedOgg(modId);
+        if (!ogg.isEmpty()) return ogg;
         Object v = s.get(e.path());
         return v == null ? "AUTO" : String.valueOf(v);
     }
@@ -59,37 +72,42 @@ public final class VoiceControlHelper {
         String modId = s.modConfig().getModId();
         Object cur = s.get(e.path());
         Object specDef = e.configValue().getDefault();
-        Object[] enumConsts = null;
-        if (cur != null && cur.getClass().isEnum()) enumConsts = cur.getClass().getEnumConstants();
-        else if (specDef != null && specDef.getClass().isEnum()) enumConsts = specDef.getClass().getEnumConstants();
+        Enum<?> en = (cur instanceof Enum<?> e1) ? e1 : (specDef instanceof Enum<?> e2 ? e2 : null);
+        if (en == null) return;
 
+        Object[] enums = en.getDeclaringClass().getEnumConstants();
         List<String> all = new ArrayList<>();
-        if (enumConsts != null) {
-            for (Object o : enumConsts) all.add(o.toString().toUpperCase(Locale.ROOT));
-        } else {
-            all.addAll(FALLBACK_VOICES);
-        }
+        for (Object o : enums) all.add(o.toString().toUpperCase(Locale.ROOT));
         for (String f : listOggFiles(modId)) all.add("OGG:" + f);
 
-        ConfigEntryData customEntry = findCustomEntry(s);
-        String curFile = (customEntry != null && s.get(customEntry.path()) != null) ? String.valueOf(s.get(customEntry.path())).trim() : "";
-        String curKey = !curFile.isEmpty() ? ("OGG:" + curFile) : String.valueOf(cur).toUpperCase(Locale.ROOT);
+        String curOgg = readSavedOgg(modId);
+        String curKey = !curOgg.isEmpty() ? ("OGG:" + curOgg) : String.valueOf(cur).toUpperCase(Locale.ROOT);
         int idx = all.indexOf(curKey);
         if (idx < 0) idx = 0;
 
         String pick = all.get(Math.floorMod(idx + dir, all.size()));
         if (pick.startsWith("OGG:")) {
-            if (customEntry != null) s.set(customEntry.path(), pick.substring(4));
+            draftCustomOgg = pick.substring(4);
         } else {
-            if (customEntry != null) s.set(customEntry.path(), "");
-            if (enumConsts != null) {
-                for (Object o : enumConsts) {
-                    if (o.toString().equalsIgnoreCase(pick)) { s.set(e.path(), o); break; }
-                }
-            } else {
-                s.set(e.path(), pick);
+            draftCustomOgg = "";
+            for (Object o : enums) {
+                if (o.toString().equalsIgnoreCase(pick)) { s.set(e.path(), o); break; }
             }
         }
+        applySelectedOggToMod(modId, draftCustomOgg);
+    }
+
+    private static void applySelectedOggToMod(String modId, String fileName) {
+        try {
+            Path p = FMLPaths.CONFIGDIR.get().resolve(modId).resolve("selected_voice.txt");
+            Files.createDirectories(p.getParent());
+            Files.writeString(p, fileName == null ? "" : fileName, StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {}
+        try {
+            Class.forName("com.dialogues.client.CustomVoiceSoundManager")
+                .getMethod("setSelectedCustomFile", String.class)
+                .invoke(null, fileName == null ? "" : fileName);
+        } catch (Throwable ignored) {}
     }
 
     public static void playPreview(ConfigSession s, ConfigEntryData e) {
@@ -151,11 +169,5 @@ public final class VoiceControlHelper {
 
     public static void notifyDialoguesSync() {
         try { Class.forName("com.dialogues.client.ClientDialogueHandler").getMethod("syncVoiceToServer").invoke(null); } catch (Throwable ignored) {}
-    }
-
-    private static ConfigEntryData findCustomEntry(ConfigSession s) {
-        for (ConfigEntryData item : s.entries())
-            if (item.key().replace("_", "").toLowerCase(Locale.ROOT).endsWith("customvoicefile")) return item;
-        return null;
     }
 }
