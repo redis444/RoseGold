@@ -100,9 +100,18 @@ public abstract class DialogueStageScreen extends Screen {
         addRenderableWidget(new RoseButton(anim, "v_play", dx + subW + 2, yVoice, 18, 18, Component.literal(">"), true, b -> onPlayVoicePreview(selectedSlot)));
         addRenderableWidget(new RoseButton(anim, "v_dir", dx + subW + 22, yVoice, 20, 18, Component.literal("..."), false, b -> onOpenSoundsFolder()));
     }
+    private void stopPlayback() {
+        autoPlaying = false;
+        lastStepMs = 0L;
+        finishedLineAtMs = 0L;
+        charProgress = 0.0;
+    }
+
     private void toggleAutoPlay() {
-        autoPlaying = !autoPlaying;
         if (autoPlaying) {
+            stopPlayback();
+        } else {
+            autoPlaying = true;
             List<DialogueLine> lines = getDialogueLines();
             if (!lines.isEmpty()) triggerLine(0, lines.get(0));
             else autoPlaying = false;
@@ -133,7 +142,20 @@ public abstract class DialogueStageScreen extends Screen {
             }
             for (int slot = 0; slot < participantCount; slot++) {
                 int[] r = getSlotRect(slot);
-                if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) { selectedSlot = slot; speakingSlot = slot; return true; }
+                if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) {
+                    boolean wasAuto = autoPlaying;
+                    stopPlayback();
+                    selectedSlot = slot;
+                    speakingSlot = slot;
+                    for (int i = 0; i < lines.size(); i++) {
+                        if (lines.get(i).participantIndex() == slot) {
+                            triggerLine(i, lines.get(i));
+                            break;
+                        }
+                    }
+                    if (wasAuto) init();
+                    return true;
+                }
             }
         }
         return super.mouseClicked(mx, my, btn);
