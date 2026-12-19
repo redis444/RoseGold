@@ -4,6 +4,8 @@ on:
     branches: [ main, master ]
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build-forge-1-20-1:
     runs-on: ubuntu-latest
@@ -20,7 +22,41 @@ jobs:
         with:
           gradle-version: '8.8'
       - run: gradle build --no-daemon
+      - run: mkdir -p dist && cp build/libs/rosegold-*.jar dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: rosegold-1.0.0
-          path: forge-1.20.1/build/libs/*.jar
+          name: rosegold-forge-1.20.1
+          path: forge-1.20.1/dist/*.jar
+      - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        with:
+          tag_name: latest
+          name: Latest Build
+          files: forge-1.20.1/dist/*.jar
+
+  build-neoforge-1-21-1:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: neoforge-1.21.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+      - run: gradle build --no-daemon
+      - run: mkdir -p dist && cp build/libs/rosegold-neoforge-*.jar dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rosegold-neoforge-1.21.1
+          path: neoforge-1.21.1/dist/*.jar
+      - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        with:
+          tag_name: latest
+          name: Latest Build
+          files: neoforge-1.21.1/dist/*.jar
