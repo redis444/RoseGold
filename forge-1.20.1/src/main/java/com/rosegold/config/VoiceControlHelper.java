@@ -10,6 +10,7 @@ import java.util.*;
 
 public final class VoiceControlHelper {
     private static final Random RNG = new Random();
+    private static final List<String> FALLBACK_VOICES = List.of("AUTO", "HARP", "FLUTE", "GUITAR", "XYLOPHONE", "BANJO", "BASS");
     private static int notesLeft = 0;
     private static long nextNoteAtMs = 0L;
     private static long cooldownUntilMs = 0L;
@@ -50,24 +51,30 @@ public final class VoiceControlHelper {
             String curFile = rawCustom == null ? "" : String.valueOf(rawCustom).trim();
             if (!curFile.isEmpty()) return curFile;
         }
-        return String.valueOf(s.get(e.path()));
+        Object v = s.get(e.path());
+        return v == null ? "AUTO" : String.valueOf(v);
     }
 
     public static void cycleVoice(ConfigSession s, ConfigEntryData e, int dir) {
         String modId = s.modConfig().getModId();
         Object cur = s.get(e.path());
         Object specDef = e.configValue().getDefault();
-        Enum<?> en = (cur instanceof Enum<?> e1) ? e1 : (specDef instanceof Enum<?> e2 ? e2 : null);
-        if (en == null) return;
+        Object[] enumConsts = null;
+        if (cur != null && cur.getClass().isEnum()) enumConsts = cur.getClass().getEnumConstants();
+        else if (specDef != null && specDef.getClass().isEnum()) enumConsts = specDef.getClass().getEnumConstants();
 
-        Object[] enums = en.getDeclaringClass().getEnumConstants();
         List<String> all = new ArrayList<>();
-        for (Object o : enums) all.add(o.toString());
+        if (enumConsts != null) {
+            for (Object o : enumConsts) all.add(o.toString().toUpperCase(Locale.ROOT));
+        } else {
+            all.addAll(FALLBACK_VOICES);
+        }
         for (String f : listOggFiles(modId)) all.add("OGG:" + f);
 
         ConfigEntryData customEntry = findCustomEntry(s);
         String curFile = (customEntry != null && s.get(customEntry.path()) != null) ? String.valueOf(s.get(customEntry.path())).trim() : "";
-        int idx = !curFile.isEmpty() ? all.indexOf("OGG:" + curFile) : all.indexOf(String.valueOf(cur).toUpperCase(Locale.ROOT));
+        String curKey = !curFile.isEmpty() ? ("OGG:" + curFile) : String.valueOf(cur).toUpperCase(Locale.ROOT);
+        int idx = all.indexOf(curKey);
         if (idx < 0) idx = 0;
 
         String pick = all.get(Math.floorMod(idx + dir, all.size()));
@@ -75,7 +82,13 @@ public final class VoiceControlHelper {
             if (customEntry != null) s.set(customEntry.path(), pick.substring(4));
         } else {
             if (customEntry != null) s.set(customEntry.path(), "");
-            for (Object o : enums) if (o.toString().equalsIgnoreCase(pick)) { s.set(e.path(), o); break; }
+            if (enumConsts != null) {
+                for (Object o : enumConsts) {
+                    if (o.toString().equalsIgnoreCase(pick)) { s.set(e.path(), o); break; }
+                }
+            } else {
+                s.set(e.path(), pick);
+            }
         }
     }
 
