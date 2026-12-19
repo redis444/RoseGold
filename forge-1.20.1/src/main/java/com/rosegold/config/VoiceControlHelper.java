@@ -14,11 +14,11 @@ public final class VoiceControlHelper {
     private VoiceControlHelper() {}
 
     public static boolean isVoiceSelector(String modId, ConfigEntryData e) {
-        return e.key().toLowerCase(java.util.Locale.ROOT).endsWith("voice_type");
+        return e.key().replace("_", "").toLowerCase(java.util.Locale.ROOT).endsWith("voicetype");
     }
 
     public static boolean isHiddenCompanion(String modId, ConfigEntryData e) {
-        return e.key().toLowerCase(java.util.Locale.ROOT).endsWith("custom_voice_file");
+        return e.key().replace("_", "").toLowerCase(java.util.Locale.ROOT).endsWith("customvoicefile");
     }
 
     public static File getSoundsDir(String modId) {
@@ -89,7 +89,7 @@ public final class VoiceControlHelper {
 
     private static ConfigEntryData findCustomEntry(ConfigSession s) {
         for (ConfigEntryData item : s.entries())
-            if (item.key().toLowerCase(java.util.Locale.ROOT).endsWith("custom_voice_file")) return item;
+            if (item.key().replace("_", "").toLowerCase(java.util.Locale.ROOT).endsWith("customvoicefile")) return item;
         return null;
     }
 }
