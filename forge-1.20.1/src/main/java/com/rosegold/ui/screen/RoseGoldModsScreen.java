@@ -126,8 +126,19 @@ public final class RoseGoldModsScreen extends Screen {
         if (selectedMod != null) {
             g.drawString(font, font.plainSubstrByWidth(selectedMod.getDisplayName(), rightW - 24), rightX + 12, 48, RoseGoldTheme.ACCENT_GOLD);
             g.drawString(font, "v" + selectedMod.getVersion(), rightX + 12, 62, RoseGoldTheme.TEXT_MUTED);
-            g.enableScissor(rightX + 8, 78, rightX + rightW - 8, height - 48);
-            g.drawWordWrap(font, Component.literal(selectedMod.getDescription().trim()), rightX + 12, 80, Math.max(40, rightW - 24), RoseGoldTheme.TEXT_PRIMARY);
+            int textTop = 78;
+            net.minecraft.resources.ResourceLocation banner = new net.minecraft.resources.ResourceLocation(selectedMod.getModId(), "textures/gui/rosegold_banner.png");
+            if (minecraft != null && minecraft.getResourceManager().getResource(banner).isPresent()) {
+                int bw = Math.min(rightW - 24, 240);
+                int bh = Math.max(36, bw / 3);
+                if (78 + bh + 24 < height - 48) {
+                    com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                    g.blit(banner, rightX + 12, 76, 0, 0, bw, bh, bw, bh);
+                    textTop = 76 + bh + 8;
+                }
+            }
+            g.enableScissor(rightX + 8, textTop, rightX + rightW - 8, height - 48);
+            g.drawWordWrap(font, Component.literal(selectedMod.getDescription().trim()), rightX + 12, textTop + 2, Math.max(40, rightW - 24), RoseGoldTheme.TEXT_PRIMARY);
             g.disableScissor();
         } else {
             g.drawString(font, "No RoseGold mods installed yet.", rightX + 12, 48, RoseGoldTheme.TEXT_MUTED);
