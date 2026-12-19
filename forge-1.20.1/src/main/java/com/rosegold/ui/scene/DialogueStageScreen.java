@@ -94,7 +94,7 @@ public abstract class DialogueStageScreen extends Screen {
         autoPlaying = !autoPlaying;
         if (autoPlaying) {
             List<DialogueLine> lines = getDialogueLines();
-            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 700L); }
+            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 1150L); }
             else autoPlaying = false;
         }
         init();
@@ -148,7 +148,7 @@ public abstract class DialogueStageScreen extends Screen {
         if (autoPlaying && System.currentTimeMillis() >= nextLineAtMs) {
             List<DialogueLine> lines = getDialogueLines();
             int next = activeLineIndex + 1;
-            if (next < lines.size()) { triggerLine(next, lines.get(next)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 700L); }
+            if (next < lines.size()) { triggerLine(next, lines.get(next)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 1150L); }
             else { autoPlaying = false; init(); }
         }
 
