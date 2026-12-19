@@ -1,6 +1,5 @@
 package com.rosegold.config;
 
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
@@ -11,14 +10,21 @@ import java.util.*;
 
 public final class VoiceControlHelper {
     private static final Random RNG = new Random();
+    private static int notesLeft = 0;
+    private static long nextNoteAtMs = 0L;
+    private static long cooldownUntilMs = 0L;
+    private static SoundEvent activeSound = SoundEvents.NOTE_BLOCK_HARP.value();
+    private static float activeBasePitch = 0.96f;
+    private static float activeVolume = 0.85f;
+
     private VoiceControlHelper() {}
 
     public static boolean isVoiceSelector(String modId, ConfigEntryData e) {
-        return e.key().replace("_", "").toLowerCase(java.util.Locale.ROOT).endsWith("voicetype");
+        return e.key().replace("_", "").toLowerCase(Locale.ROOT).endsWith("voicetype");
     }
 
     public static boolean isHiddenCompanion(String modId, ConfigEntryData e) {
-        return e.key().replace("_", "").toLowerCase(java.util.Locale.ROOT).endsWith("customvoicefile");
+        return e.key().replace("_", "").toLowerCase(Locale.ROOT).endsWith("customvoicefile");
     }
 
     public static File getSoundsDir(String modId) {
@@ -38,7 +44,6 @@ public final class VoiceControlHelper {
     }
 
     public static String getDisplayLabel(ConfigSession s, ConfigEntryData e) {
-        String modId = s.modConfig().getModId();
         ConfigEntryData customEntry = findCustomEntry(s);
         if (customEntry != null) {
             String curFile = String.valueOf(s.get(customEntry.path())).trim();
@@ -52,17 +57,15 @@ public final class VoiceControlHelper {
         Object cur = s.get(e.path());
         if (!(cur instanceof Enum<?> en)) return;
         Object[] enums = en.getDeclaringClass().getEnumConstants();
-        List<String> oggs = listOggFiles(modId);
         List<String> all = new ArrayList<>();
         for (Object o : enums) all.add(o.toString());
-        for (String f : oggs) all.add("OGG:" + f);
+        for (String f : listOggFiles(modId)) all.add("OGG:" + f);
 
         ConfigEntryData customEntry = findCustomEntry(s);
         String curFile = customEntry != null ? String.valueOf(s.get(customEntry.path())).trim() : "";
         int idx = !curFile.isEmpty() ? all.indexOf("OGG:" + curFile) : en.ordinal();
         if (idx < 0) idx = 0;
-        int next = Math.floorMod(idx + dir, all.size());
-        String pick = all.get(next);
+        String pick = all.get(Math.floorMod(idx + dir, all.size()));
         if (pick.startsWith("OGG:")) {
             if (customEntry != null) s.set(customEntry.path(), pick.substring(4));
         } else {
@@ -72,10 +75,17 @@ public final class VoiceControlHelper {
     }
 
     public static void playPreview(ConfigSession s, ConfigEntryData e) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.getSoundManager() == null) return;
-        String label = getDisplayLabel(s, e).toUpperCase(Locale.ROOT);
-        SoundEvent se = switch (label) {
+        long now = System.currentTimeMillis();
+        if (now < cooldownUntilMs) return;
+        cooldownUntilMs = now + 700L;
+
+        String label = getDisplayLabel(s, e);
+        activePitchFromConfig(s);
+        if (label.toLowerCase(Locale.ROOT).endsWith(".ogg") && tryPlayDialoguesCustomOgg(label)) {
+            notesLeft = 0;
+            return;
+        }
+        activeSound = switch (label.toUpperCase(Locale.ROOT)) {
             case "FLUTE" -> SoundEvents.NOTE_BLOCK_FLUTE.value();
             case "GUITAR" -> SoundEvents.NOTE_BLOCK_GUITAR.value();
             case "XYLOPHONE" -> SoundEvents.NOTE_BLOCK_XYLOPHONE.value();
@@ -83,13 +93,47 @@ public final class VoiceControlHelper {
             case "BASS" -> SoundEvents.NOTE_BLOCK_BASS.value();
             default -> SoundEvents.NOTE_BLOCK_HARP.value();
         };
-        float pitch = 0.90f + RNG.nextFloat() * 0.14f;
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(se, pitch, 0.85f));
+        notesLeft = 5;
+        nextNoteAtMs = now;
+    }
+
+    public static void tickAudio() {
+        if (notesLeft <= 0) return;
+        long now = System.currentTimeMillis();
+        if (now < nextNoteAtMs) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getSoundManager() != null) {
+            float pitch = activeBasePitch + RNG.nextFloat() * 0.12f;
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(activeSound, pitch, activeVolume));
+        }
+        notesLeft--;
+        nextNoteAtMs = now + 95L;
+    }
+
+    private static void activePitchFromConfig(ConfigSession s) {
+        activeBasePitch = 0.96f;
+        activeVolume = 0.85f;
+        for (ConfigEntryData item : s.entries()) {
+            String k = item.key().replace("_", "").toLowerCase(Locale.ROOT);
+            Object v = s.get(item.path());
+            if (k.endsWith("voicepitch") && v instanceof Number n && n.floatValue() > 0f) activeBasePitch = n.floatValue();
+            if (k.endsWith("voicevolume") && v instanceof Number n) activeVolume = Math.max(0.1f, Math.min(2.0f, n.floatValue()));
+        }
+    }
+
+    private static boolean tryPlayDialoguesCustomOgg(String fileName) {
+        try {
+            Class<?> cls = Class.forName("com.dialogues.client.CustomVoiceSoundManager");
+            var m = cls.getMethod("tryPlayCustomVoice", Minecraft.class, UUID.class, String.class, float.class, float.class);
+            Minecraft mc = Minecraft.getInstance();
+            UUID id = mc.player != null ? mc.player.getUUID() : new UUID(0L, 1L);
+            return Boolean.TRUE.equals(m.invoke(null, mc, id, fileName, activeBasePitch, activeVolume));
+        } catch (Throwable ignored) { return false; }
     }
 
     private static ConfigEntryData findCustomEntry(ConfigSession s) {
         for (ConfigEntryData item : s.entries())
-            if (item.key().replace("_", "").toLowerCase(java.util.Locale.ROOT).endsWith("customvoicefile")) return item;
+            if (item.key().replace("_", "").toLowerCase(Locale.ROOT).endsWith("customvoicefile")) return item;
         return null;
     }
 }

@@ -203,7 +203,7 @@ public final class RoseGoldConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        anim.beginFrame(); parallax.updateCursor(mouseX, mouseY, width, height);
+        anim.beginFrame(); VoiceControlHelper.tickAudio(); parallax.updateCursor(mouseX, mouseY, width, height);
         RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(8f), parallax.offsetY(8f));
         g.drawString(font, modTitle + " // Config", 16, 14, RoseGoldTheme.ACCENT_GOLD);
         List<FormattedCharSequence> tip = null;
@@ -239,7 +239,10 @@ public final class RoseGoldConfigScreen extends Screen {
                 ConfigRowHelper.renderControl(g, font, anim, s, e, ctrlX, y, ctrlW);
                 RoseGoldTheme.drawCard(g, width - 38, y + 4, 20, 20, 0f, false);
                 g.drawCenteredString(font, "R", width - 28, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
-                if (hov && !e.comment().isEmpty()) tip = font.split(Component.literal(e.comment()), 240);
+                if (hov && !e.comment().isEmpty() && !VoiceControlHelper.isVoiceSelector(modId, e)) {
+                    String cleanTip = e.comment().replaceAll("(?i)\\s*Allowed Values:.*", "").trim();
+                    if (!cleanTip.isEmpty()) tip = font.split(Component.literal(cleanTip), 240);
+                }
             }
             g.disableScissor();
         }
