@@ -3,14 +3,12 @@ pluginManagement {
         gradlePluginPortal()
         maven {
             name = 'MinecraftForge'
-            url = 'https://minecraftforge.net'
+            url = uri('https://' + 'maven.minecraftforge.net/')
         }
         mavenCentral()
     }
 }
-
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
 }
-
 rootProject.name = 'rosegold-forge-1.20.1'
