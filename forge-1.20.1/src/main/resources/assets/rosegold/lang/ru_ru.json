@@ -1,6 +1,7 @@
 {
   "rosegold.mods.title": "Моды",
   "rosegold.mods.search": "Поиск модов...",
+  "rosegold.config.search": "Поиск...",
   "rosegold.mods.configure": "Настроить",
   "rosegold.mods.no_config": "Нет настроек",
   "rosegold.config.save": "Сохранить",

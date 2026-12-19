@@ -36,17 +36,28 @@ public final class RoseGoldModsScreen extends Screen {
         if (!myMods.isEmpty()) selectedMod = myMods.get(0);
     }
 
+    private int leftColumnWidth() {
+        return Math.max(120, Math.min(240, (int) (width * 0.36f)));
+    }
+
     @Override
     protected void init() {
-        int leftW = Math.max(160, (int) (width * 0.34f));
-        int rightX = leftW + 12;
-        int rightW = width - rightX - 16;
+        clearWidgets();
+        int leftW = leftColumnWidth();
+        int rightX = leftW + 8;
+        int rightW = Math.max(120, width - rightX - 16);
+        int gap = 8;
+        int backW = Math.min(80, Math.max(54, (rightW - gap) / 3));
+        int cfgW = Math.max(64, rightW - backW - gap);
 
-        configureBtn = new RoseButton(anim, "cfg", rightX + 16, height - 36, 130, 20,
+        configureBtn = new RoseButton(anim, "cfg", rightX, height - 36, cfgW, 20,
             Component.translatable("rosegold.mods.configure"), true, b -> openSelectedConfig());
         addRenderableWidget(configureBtn);
-        addRenderableWidget(new RoseButton(anim, "back", rightX + rightW - 96, height - 36, 80, 20,
+        addRenderableWidget(new RoseButton(anim, "back", rightX + cfgW + gap, height - 36, backW, 20,
             Component.translatable("rosegold.config.back"), false, b -> onClose()));
+
+        int maxScroll = Math.max(0, myMods.size() * 34 - (height - 60));
+        targetScroll = Math.max(0f, Math.min(maxScroll, targetScroll));
         updateConfigureState();
     }
 
@@ -77,8 +88,8 @@ public final class RoseGoldModsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
-        int leftW = Math.max(160, (int) (width * 0.34f));
-        if (btn == 0 && mx >= 16 && mx <= leftW - 8 && my >= 36 && my <= height - 16) {
+        int leftW = leftColumnWidth();
+        if (btn == 0 && mx >= 16 && mx <= leftW - 4 && my >= 36 && my <= height - 16) {
             int idx = (int) ((my - 36 + anim.get("mods_scroll", 0f)) / 34);
             if (idx >= 0 && idx < myMods.size()) {
                 selectedMod = myMods.get(idx);
@@ -94,30 +105,32 @@ public final class RoseGoldModsScreen extends Screen {
         anim.beginFrame();
         parallax.updateCursor(mouseX, mouseY, width, height);
         RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(10f), parallax.offsetY(10f));
-        int leftW = Math.max(160, (int) (width * 0.34f));
+        int leftW = leftColumnWidth();
         g.drawString(font, "RoseGold's Lib // My Mods", 16, 16, RoseGoldTheme.ACCENT_GOLD);
 
         float scroll = anim.smooth("mods_scroll", targetScroll, 14f);
-        g.enableScissor(14, 36, leftW - 6, height - 14);
+        g.enableScissor(14, 36, leftW - 2, height - 14);
         for (int i = 0; i < myMods.size(); i++) {
             IModInfo m = myMods.get(i);
             int y = (int) (36 + i * 34 - scroll);
-            boolean hovered = mouseX >= 16 && mouseX <= leftW - 8 && mouseY >= y && mouseY <= y + 30;
-            RoseGoldTheme.drawCard(g, 16, y, leftW - 24, 30, anim.smooth("mod_h_" + m.getModId(), hovered ? 1f : 0f, 12f), m == selectedMod);
-            g.drawString(font, m.getDisplayName(), 24, y + 6, RoseGoldTheme.TEXT_PRIMARY);
+            boolean hovered = mouseX >= 16 && mouseX <= leftW - 4 && mouseY >= y && mouseY <= y + 30;
+            RoseGoldTheme.drawCard(g, 16, y, leftW - 20, 30, anim.smooth("mod_h_" + m.getModId(), hovered ? 1f : 0f, 12f), m == selectedMod);
+            g.drawString(font, font.plainSubstrByWidth(m.getDisplayName(), leftW - 32), 24, y + 6, RoseGoldTheme.TEXT_PRIMARY);
             g.drawString(font, "v" + m.getVersion(), 24, y + 17, RoseGoldTheme.TEXT_MUTED);
         }
         g.disableScissor();
 
-        int rightX = leftW + 12;
-        int rightW = width - rightX - 16;
+        int rightX = leftW + 8;
+        int rightW = Math.max(120, width - rightX - 16);
         RoseGoldTheme.drawCard(g, rightX, 36, rightW, height - 80, 0f, false);
         if (selectedMod != null) {
-            g.drawString(font, selectedMod.getDisplayName(), rightX + 16, 50, RoseGoldTheme.ACCENT_GOLD);
-            g.drawString(font, "v" + selectedMod.getVersion(), rightX + 16, 64, RoseGoldTheme.TEXT_MUTED);
-            g.drawWordWrap(font, Component.literal(selectedMod.getDescription().trim()), rightX + 16, 86, rightW - 32, RoseGoldTheme.TEXT_PRIMARY);
+            g.drawString(font, font.plainSubstrByWidth(selectedMod.getDisplayName(), rightW - 24), rightX + 12, 48, RoseGoldTheme.ACCENT_GOLD);
+            g.drawString(font, "v" + selectedMod.getVersion(), rightX + 12, 62, RoseGoldTheme.TEXT_MUTED);
+            g.enableScissor(rightX + 8, 78, rightX + rightW - 8, height - 48);
+            g.drawWordWrap(font, Component.literal(selectedMod.getDescription().trim()), rightX + 12, 80, Math.max(40, rightW - 24), RoseGoldTheme.TEXT_PRIMARY);
+            g.disableScissor();
         } else {
-            g.drawString(font, "No RoseGold mods installed yet.", rightX + 16, 50, RoseGoldTheme.TEXT_MUTED);
+            g.drawString(font, "No RoseGold mods installed yet.", rightX + 12, 48, RoseGoldTheme.TEXT_MUTED);
         }
         super.render(g, mouseX, mouseY, partialTick);
     }

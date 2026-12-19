@@ -1,6 +1,7 @@
 {
   "rosegold.mods.title": "Mods",
   "rosegold.mods.search": "Search mods...",
+  "rosegold.config.search": "Search...",
   "rosegold.mods.configure": "Configure",
   "rosegold.mods.no_config": "No Config",
   "rosegold.config.save": "Save",
