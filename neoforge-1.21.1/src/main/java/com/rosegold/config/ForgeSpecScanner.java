@@ -5,25 +5,19 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import java.lang.reflect.Field;
 import java.util.*;
 
 public final class ForgeSpecScanner {
     private ForgeSpecScanner() {}
 
-    @SuppressWarnings("unchecked")
     public static List<ModConfig> getModConfigs(String modId) {
         Optional<? extends ModContainer> container = ModList.get().getModContainerById(modId);
         if (container.isEmpty()) return List.of();
         try {
-            Field f = ModContainer.class.getDeclaredField("configs");
-            f.setAccessible(true);
-            Object raw = f.get(container.get());
-            if (raw instanceof Map<?, ?> map) {
-                return new ArrayList<>((Collection<ModConfig>) map.values());
-            }
-        } catch (Throwable ignored) {}
-        return List.of();
+            return new ArrayList<>(container.get().getModConfigs());
+        } catch (Throwable ignored) {
+            return List.of();
+        }
     }
 
     public static List<ConfigEntryData> scan(ModConfigSpec spec) {
