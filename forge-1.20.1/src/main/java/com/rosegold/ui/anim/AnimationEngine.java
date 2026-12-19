@@ -24,6 +24,8 @@ public final class AnimationEngine {
         return next;
     }
 
+    public void clear() { values.clear(); }
+
     public float get(String key, float fallback) {
         return values.getOrDefault(key, fallback);
     }

@@ -150,5 +150,8 @@ public final class RoseGoldModsScreen extends Screen {
     }
 
     @Override
+    public void removed() { anim.clear(); super.removed(); }
+
+    @Override
     public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 }

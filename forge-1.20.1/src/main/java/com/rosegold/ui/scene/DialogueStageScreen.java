@@ -19,7 +19,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected int participantCount = 1;
     protected int selectedSlot = 0;
     protected int speakingSlot = 0;
-    protected int activeLineIndex = 0;
+    protected int activeLineIndex = -1;
     private boolean autoPlaying = false;
     private long lastStepMs = 0L;
     private double charProgress = 0.0;
@@ -39,7 +39,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected String getPersonalityLabel(int slotIndex) { return "DEFAULT"; }
     protected String getVoiceLabel(int slotIndex) { return "AUTO"; }
 
-    protected void onCycleEvent(int dir) { boolean wasPlaying = autoPlaying; activeLineIndex = 0; speakingSlot = 0; autoPlaying = false; lastStepMs = 0L; finishedLineAtMs = 0L; if (wasPlaying) init(); }
+    protected void onCycleEvent(int dir) { boolean wasPlaying = autoPlaying; activeLineIndex = -1; speakingSlot = 0; autoPlaying = false; lastStepMs = 0L; finishedLineAtMs = 0L; if (wasPlaying) init(); }
     protected void onCyclePersonality(int slotIndex, int dir) {}
     protected void onCycleVoice(int slotIndex, int dir) {}
     protected void onPlayVoicePreview(int slotIndex) {}
@@ -71,7 +71,7 @@ public abstract class DialogueStageScreen extends Screen {
                 participantCount--;
                 if (selectedSlot >= participantCount) selectedSlot = participantCount - 1;
                 if (speakingSlot >= participantCount) speakingSlot = 0;
-                autoPlaying = false;
+                stopPlayback(); activeLineIndex = -1;
                 init();
             }));
             rightX -= 24;
@@ -80,7 +80,7 @@ public abstract class DialogueStageScreen extends Screen {
             addRenderableWidget(new RoseButton(anim, "add_p", rightX - 68, topY, 68, 18,
                 Component.literal("+ Add P" + (participantCount + 1)), true, b -> {
                     participantCount++;
-                    selectedSlot = participantCount - 1;
+                    selectedSlot = participantCount - 1; stopPlayback(); activeLineIndex = -1;
                     init();
                 }));
         }
@@ -251,6 +251,9 @@ public abstract class DialogueStageScreen extends Screen {
         g.drawString(font, title, 16, 16, RoseGoldTheme.ACCENT_GOLD);
         super.render(g, mouseX, mouseY, partialTick);
     }
+
+    @Override
+    public void removed() { anim.clear(); super.removed(); }
 
     @Override
     public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
