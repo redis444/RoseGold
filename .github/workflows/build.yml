@@ -49,7 +49,7 @@ jobs:
         with:
           gradle-version: '8.8'
       - run: gradle build --no-daemon
-      - run: mkdir -p dist && cp build/libs/rosegold-neoforge-*.jar dist/
+      - run: mkdir -p dist rel && cp build/libs/rosegold-*.jar dist/ && cp build/libs/rosegold-1.0.0.jar rel/rosegold-neoforge-1.0.0.jar
       - uses: actions/upload-artifact@v4
         with:
           name: rosegold-neoforge-1.21.1
@@ -59,4 +59,4 @@ jobs:
         with:
           tag_name: latest
           name: Latest Build
-          files: neoforge-1.21.1/dist/*.jar
+          files: neoforge-1.21.1/rel/*.jar
