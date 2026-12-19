@@ -95,12 +95,7 @@ public final class ListEditorScreen extends Screen {
             int y = (int) (66 + i * 26 - scroll);
             if (y + 22 < 66 || y > height - 38) continue;
             RoseGoldTheme.drawCard(g, x, y, w, 22, i == selectedIdx ? 1f : 0f, i == selectedIdx);
-            String s = items.get(i);
-            String shortS = font.plainSubstrByWidth(s, w - 36);
-            g.drawString(font, shortS, x + 8, y + 7, RoseGoldTheme.TEXT_PRIMARY);
-            if (mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + 22 && !shortS.equals(s)) {
-                g.renderTooltip(font, font.split(Component.literal(s), 280), mouseX, mouseY);
-            }
+            RoseGoldTheme.drawFittedString(g, font, items.get(i), x + 8, y + 7, w - 34, RoseGoldTheme.TEXT_PRIMARY);
             g.drawCenteredString(font, "x", x + w - 12, y + 7, RoseGoldTheme.ACCENT_ROSE);
         }
         g.disableScissor();

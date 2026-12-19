@@ -218,9 +218,7 @@ public abstract class DialogueStageScreen extends Screen {
                 }
                 if (vis >= full.length() && finishedLineAtMs == 0L) finishedLineAtMs = now;
             }
-            String cut = font.plainSubstrByWidth(shown, centerW - 14);
-            g.drawCenteredString(font, cut, cx + centerW / 2, y + 6, line.color());
-            if (hov && !cut.equals(full)) g.renderTooltip(font, font.split(Component.literal(full), 260), mouseX, mouseY);
+            RoseGoldTheme.drawFittedCentered(g, font, shown, cx + centerW / 2, y + 6, centerW - 12, line.color());
         }
 
         int dockW = Math.min(220, Math.max(160, width / 3)), dx = width / 2 - dockW / 2, yPers = height - 46, yVoice = height - 24, subW = dockW - 42;

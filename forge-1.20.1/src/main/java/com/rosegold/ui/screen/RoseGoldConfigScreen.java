@@ -214,14 +214,11 @@ public final class RoseGoldConfigScreen extends Screen {
                 boolean mod = s.isModified(e);
                 RoseGoldTheme.drawCard(g, rightX, y, rightW, 28, anim.smooth("cfg_h_" + i, hov ? 1f : 0f, 12f), mod);
                 String prettyKey = ConfigLabelFormatter.formatKey(modId, e.path(), e.key());
-                g.drawString(font, font.plainSubstrByWidth(prettyKey, rightW - ctrlW - 44), rightX + 10, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
+                RoseGoldTheme.drawFittedString(g, font, prettyKey, rightX + 10, y + 10, rightW - ctrlW - 44, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
                 ConfigRowHelper.renderControl(g, font, anim, s, e, ctrlX, y, ctrlW);
                 RoseGoldTheme.drawCard(g, width - 38, y + 4, 20, 20, 0f, false);
                 g.drawCenteredString(font, "R", width - 28, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
-                if (hov) {
-                    String fullTip = prettyKey + (e.comment().isEmpty() ? "" : "\n\u00A77" + e.comment());
-                    tip = font.split(Component.literal(fullTip), 250);
-                }
+                if (hov && !e.comment().isEmpty()) tip = font.split(Component.literal(e.comment()), 240);
             }
             g.disableScissor();
         }

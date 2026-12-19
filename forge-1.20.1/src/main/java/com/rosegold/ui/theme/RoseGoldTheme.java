@@ -13,6 +13,29 @@ public final class RoseGoldTheme {
     public static final int TEXT_PRIMARY = 0xFFF5EFEF;
     public static final int TEXT_MUTED = 0xFFA89699;
 
+    public static void drawFittedString(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int x, int y, int maxW, int color) {
+        int w = font.width(text);
+        if (w <= maxW || w <= 0) { g.drawString(font, text, x, y, color); return; }
+        float s = Math.max(0.60f, (float) maxW / (float) w);
+        g.pose().pushPose();
+        g.pose().translate(x, y + (9f * (1f - s)) * 0.5f, 0f);
+        g.pose().scale(s, s, 1f);
+        g.drawString(font, font.plainSubstrByWidth(text, (int) (maxW / s)), 0, 0, color);
+        g.pose().popPose();
+    }
+
+    public static void drawFittedCentered(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int centerX, int y, int maxW, int color) {
+        int w = font.width(text);
+        if (w <= maxW || w <= 0) { g.drawCenteredString(font, text, centerX, y, color); return; }
+        float s = Math.max(0.60f, (float) maxW / (float) w);
+        String cut = font.plainSubstrByWidth(text, (int) (maxW / s));
+        g.pose().pushPose();
+        g.pose().translate(centerX, y + (9f * (1f - s)) * 0.5f, 0f);
+        g.pose().scale(s, s, 1f);
+        g.drawString(font, cut, -font.width(cut) / 2, 0, color);
+        g.pose().popPose();
+    }
+
     public static void drawBackdrop(GuiGraphics g, int w, int h, float shiftX, float shiftY) {
         g.fillGradient(0, 0, w, h, BG_TOP, BG_BOTTOM);
         int glowCx = (int) (w * 0.5f + shiftX * 1.4f);
