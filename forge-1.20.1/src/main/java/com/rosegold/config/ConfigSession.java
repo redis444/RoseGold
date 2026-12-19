@@ -19,14 +19,14 @@ public final class ConfigSession {
     private Object readLive(ConfigEntryData e) {
         if (modConfig.getConfigData() != null && modConfig.getConfigData().contains(e.path())) {
             Object raw = modConfig.getConfigData().get(e.path());
-            Object specVal = e.value().get();
+            Object specVal = e.configValue().get();
             if (specVal instanceof Enum<?> en && raw instanceof String str) {
                 for (Object c : en.getDeclaringClass().getEnumConstants())
                     if (c.toString().equalsIgnoreCase(str)) return c;
             }
             if (raw != null) return raw;
         }
-        return e.value().get();
+        return e.configValue().get();
     }
 
     public ModConfig modConfig() { return modConfig; }
@@ -35,7 +35,7 @@ public final class ConfigSession {
     public void set(List<String> path, Object val) { draft.put(path, val); }
 
     public boolean isModified(ConfigEntryData e) {
-        return !Objects.equals(draft.get(e.path()), e.value().getDefault());
+        return !Objects.equals(draft.get(e.path()), e.configValue().getDefault());
     }
 
     public boolean isDirty() {
@@ -44,10 +44,10 @@ public final class ConfigSession {
         return false;
     }
 
-    public void resetEntry(ConfigEntryData e) { draft.put(e.path(), e.value().getDefault()); }
+    public void resetEntry(ConfigEntryData e) { draft.put(e.path(), e.configValue().getDefault()); }
 
     public void resetAll() {
-        for (ConfigEntryData e : entries) draft.put(e.path(), e.value().getDefault());
+        for (ConfigEntryData e : entries) draft.put(e.path(), e.configValue().getDefault());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -55,7 +55,7 @@ public final class ConfigSession {
         for (ConfigEntryData e : entries) {
             Object val = draft.get(e.path());
             if (val == null) continue;
-            ((ForgeConfigSpec.ConfigValue) e.value()).set(val);
+            ((ForgeConfigSpec.ConfigValue) e.configValue()).set(val);
             if (modConfig.getConfigData() != null) {
                 modConfig.getConfigData().set(e.path(), val instanceof Enum<?> en ? en.name() : val);
             }
