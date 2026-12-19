@@ -46,7 +46,8 @@ public final class VoiceControlHelper {
     public static String getDisplayLabel(ConfigSession s, ConfigEntryData e) {
         ConfigEntryData customEntry = findCustomEntry(s);
         if (customEntry != null) {
-            String curFile = String.valueOf(s.get(customEntry.path())).trim();
+            Object rawCustom = s.get(customEntry.path());
+            String curFile = rawCustom == null ? "" : String.valueOf(rawCustom).trim();
             if (!curFile.isEmpty()) return curFile;
         }
         return String.valueOf(s.get(e.path()));
@@ -55,22 +56,26 @@ public final class VoiceControlHelper {
     public static void cycleVoice(ConfigSession s, ConfigEntryData e, int dir) {
         String modId = s.modConfig().getModId();
         Object cur = s.get(e.path());
-        if (!(cur instanceof Enum<?> en)) return;
+        Object specDef = e.configValue().getDefault();
+        Enum<?> en = (cur instanceof Enum<?> e1) ? e1 : (specDef instanceof Enum<?> e2 ? e2 : null);
+        if (en == null) return;
+
         Object[] enums = en.getDeclaringClass().getEnumConstants();
         List<String> all = new ArrayList<>();
         for (Object o : enums) all.add(o.toString());
         for (String f : listOggFiles(modId)) all.add("OGG:" + f);
 
         ConfigEntryData customEntry = findCustomEntry(s);
-        String curFile = customEntry != null ? String.valueOf(s.get(customEntry.path())).trim() : "";
-        int idx = !curFile.isEmpty() ? all.indexOf("OGG:" + curFile) : en.ordinal();
+        String curFile = (customEntry != null && s.get(customEntry.path()) != null) ? String.valueOf(s.get(customEntry.path())).trim() : "";
+        int idx = !curFile.isEmpty() ? all.indexOf("OGG:" + curFile) : all.indexOf(String.valueOf(cur).toUpperCase(Locale.ROOT));
         if (idx < 0) idx = 0;
+
         String pick = all.get(Math.floorMod(idx + dir, all.size()));
         if (pick.startsWith("OGG:")) {
             if (customEntry != null) s.set(customEntry.path(), pick.substring(4));
         } else {
             if (customEntry != null) s.set(customEntry.path(), "");
-            for (Object o : enums) if (o.toString().equals(pick)) { s.set(e.path(), o); break; }
+            for (Object o : enums) if (o.toString().equalsIgnoreCase(pick)) { s.set(e.path(), o); break; }
         }
     }
 

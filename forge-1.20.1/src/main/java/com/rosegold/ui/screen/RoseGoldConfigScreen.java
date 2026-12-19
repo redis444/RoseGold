@@ -5,12 +5,14 @@ import com.rosegold.ui.anim.AnimationEngine;
 import com.rosegold.ui.render.ParallaxCanvas;
 import com.rosegold.ui.theme.RoseGoldTheme;
 import com.rosegold.ui.widget.RoseButton;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.config.ModConfig;
 import java.util.*;
 
@@ -78,7 +80,9 @@ public final class RoseGoldConfigScreen extends Screen {
         searchBox.setHint(Component.translatable("rosegold.config.search"));
         searchBox.setResponder(q -> { targetScroll = 0f; rebuildCache(); });
         addRenderableWidget(searchBox);
-        saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20, Component.translatable("rosegold.config.save"), true, b -> { if (!sessions.isEmpty()) { sessions.get(activeTab).save(); VoiceControlHelper.notifyDialoguesSync(); } });
+        saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20, Component.translatable("rosegold.config.save"), true, b -> {
+            if (!sessions.isEmpty()) { sessions.get(activeTab).save(); VoiceControlHelper.notifyDialoguesSync(); }
+        });
         addRenderableWidget(saveBtn);
         addRenderableWidget(new RoseButton(anim, "reset", 118, height - 30, 96, 20, Component.translatable("rosegold.config.reset_all"), false, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).resetAll(); }));
         addRenderableWidget(new RoseButton(anim, "back", width - 96, height - 30, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose()));
@@ -95,7 +99,7 @@ public final class RoseGoldConfigScreen extends Screen {
 
     private static boolean isMissingIntegration(String cat) {
         String low = cat.toLowerCase(Locale.ROOT).trim();
-        var ml = net.minecraftforge.fml.ModList.get();
+        var ml = ModList.get();
         if (low.startsWith("integration")) {
             String sub = low.contains(" > ") ? low.substring(low.lastIndexOf(" > ") + 3).trim() : low;
             String flat = sub.replaceAll("[^a-z0-9]", "");
@@ -111,8 +115,9 @@ public final class RoseGoldConfigScreen extends Screen {
 
     private List<String> computeCategories(ConfigSession s) {
         Set<String> c = new LinkedHashSet<>();
+        String mid = s.modConfig().getModId();
         for (ConfigEntryData e : s.entries()) {
-            if (VoiceControlHelper.isHiddenCompanion(s.modConfig().getModId(), e) || isMissingIntegration(e.category())) continue;
+            if (VoiceControlHelper.isHiddenCompanion(mid, e) || isMissingIntegration(e.category())) continue;
             c.add(e.category());
         }
         return new ArrayList<>(c);
@@ -150,14 +155,14 @@ public final class RoseGoldConfigScreen extends Screen {
         targetScroll = Math.max(0f, Math.min(max, targetScroll - (float) delta * 26f));
         return true;
     }
-
     @Override
     @SuppressWarnings("unchecked")
     public boolean mouseClicked(double mx, double my, int btn) {
-        if (!sessions.isEmpty() && btn == 0) {
+        if (!sessions.isEmpty() && (btn == 0 || btn == 1)) {
             ConfigSession s = sessions.get(activeTab);
+            String modId = s.modConfig().getModId();
             int leftW = Math.max(145, (int) (width * 0.26f));
-            if (mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
+            if (btn == 0 && mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
                 List<String> cats = getCategories(s);
                 int idx = (int) ((my - 80 + anim.get("cat_scroll", 0f)) / 21);
                 if (idx >= 0 && idx < cats.size()) { selectedCategory = cats.get(idx); if (searchBox != null) searchBox.setValue(""); targetScroll = 0f; rebuildCache(); return true; }
@@ -169,24 +174,18 @@ public final class RoseGoldConfigScreen extends Screen {
                     int y = (int) (56 + i * 32 - anim.get("cfg_scroll", 0f));
                     if (my >= y && my <= y + 28) {
                         ConfigEntryData e = vis.get(i);
-                        if (mx >= width - 38 && mx <= width - 18) { s.resetEntry(e); return true; }
+                        if (btn == 0 && mx >= width - 38 && mx <= width - 18) { s.resetEntry(e); return true; }
                         if (mx >= ctrlX && mx <= ctrlX + ctrlW) {
+                            if (VoiceControlHelper.isVoiceSelector(modId, e)) {
+                                int subW = ctrlW - 44;
+                                if (mx < ctrlX + subW) VoiceControlHelper.cycleVoice(s, e, btn == 1 ? -1 : 1);
+                                else if (btn == 0 && mx < ctrlX + subW + 22) VoiceControlHelper.playPreview(s, e);
+                                else if (btn == 0) Util.getPlatform().openFile(VoiceControlHelper.getSoundsDir(modId));
+                                return true;
+                            }
+                            if (btn != 0) return false;
                             Object cur = s.get(e.path());
-                            if (VoiceControlHelper.isVoiceSelector(s.modConfig().getModId(), e)) {
-                                int subW = ctrlW - 44;
-                                if (mx < ctrlX + subW) VoiceControlHelper.cycleVoice(s, e, 1);
-                                else if (mx < ctrlX + subW + 22) VoiceControlHelper.playPreview(s, e);
-                                else net.minecraft.Util.getPlatform().openFile(VoiceControlHelper.getSoundsDir(s.modConfig().getModId()));
-                                return true;
-                            }
                             if (cur instanceof Boolean b) { s.set(e.path(), !b); return true; }
-                            if (VoiceControlHelper.isVoiceSelector(s.modConfig().getModId(), e)) {
-                                int subW = ctrlW - 44;
-                                if (mx < ctrlX + subW) VoiceControlHelper.cycleVoice(s, e, 1);
-                                else if (mx < ctrlX + subW + 22) VoiceControlHelper.playPreview(s, e);
-                                else net.minecraft.Util.getPlatform().openFile(VoiceControlHelper.getSoundsDir(s.modConfig().getModId()));
-                                return true;
-                            }
                             if (cur instanceof Enum<?> en) { Object[] c = en.getDeclaringClass().getEnumConstants(); s.set(e.path(), c[(en.ordinal() + 1) % c.length]); return true; }
                             if (cur instanceof Number && e.minVal() != null) { draggingSlider = e; applySlider(s, e, mx, ctrlX, ctrlW); return true; }
                             if (e.isHexColor() && minecraft != null) { minecraft.setScreen(new HexColorScreen(this, e.key(), String.valueOf(cur), h -> s.set(e.path(), h))); return true; }
