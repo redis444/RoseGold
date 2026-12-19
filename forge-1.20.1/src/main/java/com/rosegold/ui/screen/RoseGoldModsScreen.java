@@ -128,7 +128,7 @@ public final class RoseGoldModsScreen extends Screen {
             g.drawString(font, "v" + selectedMod.getVersion(), rightX + 12, 62, RoseGoldTheme.TEXT_MUTED);
             int textTop = 78;
             net.minecraft.resources.ResourceLocation banner = new net.minecraft.resources.ResourceLocation(selectedMod.getModId(), "textures/gui/rosegold_banner.png");
-            if (minecraft != null && minecraft.getResourceManager().getResource(banner).isPresent()) {
+            if (RoseGoldTheme.hasResourceCached(banner)) {
                 int bw = Math.min(rightW - 24, 240);
                 int bh = Math.max(36, bw / 3);
                 if (78 + bh + 24 < height - 48) {

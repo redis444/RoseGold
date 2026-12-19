@@ -40,16 +40,16 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
     @Override
     protected ResourceLocation getBackdropTexture() {
         ResourceLocation bg = new ResourceLocation("dialogues", "textures/gui/stage_backdrop.png");
-        return Minecraft.getInstance().getResourceManager().getResource(bg).isPresent() ? bg : null;
+        return com.rosegold.ui.theme.RoseGoldTheme.hasResourceCached(bg) ? bg : null;
     }
 
     @Override
     protected ResourceLocation getCharacterTexture(int slot) {
         String p = PERS[pIdx[slot]].toLowerCase(Locale.ROOT);
         ResourceLocation specific = new ResourceLocation("dialogues", "textures/gui/poses/p" + (slot + 1) + "_" + p + ".png");
-        if (Minecraft.getInstance().getResourceManager().getResource(specific).isPresent()) return specific;
+        if (com.rosegold.ui.theme.RoseGoldTheme.hasResourceCached(specific)) return specific;
         ResourceLocation shared = new ResourceLocation("dialogues", "textures/gui/poses/" + p + ".png");
-        return Minecraft.getInstance().getResourceManager().getResource(shared).isPresent() ? shared : null;
+        return com.rosegold.ui.theme.RoseGoldTheme.hasResourceCached(shared) ? shared : null;
     }
     @Override protected String getEventLabel() { String[] ev = activeEvents(); return ev[evIdx % ev.length]; }
     @Override protected String getPersonalityLabel(int slot) { return PERS[pIdx[slot]]; }
@@ -105,32 +105,32 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
     }
     private String banterLine(int step, int pers, boolean ru) {
         if (step == 0) return switch (pers) {
-            case 1 -> ru ? "РљР°Рє С‚СѓС‚ СЃРїРѕРєРѕР№РЅРѕ! РћР±РѕР¶Р°СЋ С‚РёС€РёРЅСѓ!" : "So peaceful out here! Love it when things are calm!";
-            case 2 -> ru ? "РЎР»РёС€РєРѕРј С‚РёС…Рѕ... СЃРµР№С‡Р°СЃ С‡С‚Рѕ-С‚Рѕ СЃР»СѓС‡РёС‚СЃСЏ." : "Way too quiet... something is about to go wrong.";
-            case 3 -> ru ? "Р”РµСЂР¶РёСЃСЊ СЂСЏРґРѕРј, РєС‚Рѕ-С‚Рѕ РјРѕР¶РµС‚ РїСЂСЏС‚Р°С‚СЊСЃСЏ." : "Stay close, it's too quiet - someone could be lurking.";
-            case 4 -> ru ? "РЎРєСѓРєРѕС‚Р°! Р“РґРµ РІРµСЃСЊ СЌРєС€РµРЅ?!" : "Man, it's too quiet! Where's all the action?!";
-            default -> ru ? "Р§С‚Рѕ-С‚Рѕ СЃР»РёС€РєРѕРј С‚РёС…Рѕ РІРѕРєСЂСѓРі..." : "Kinda quiet out here... almost too quiet.";
+            case 1 -> ru ? "Р С™Р В°Р С” РЎвЂљРЎС“РЎвЂљ РЎРѓР С—Р С•Р С”Р С•Р в„–Р Р…Р С•! Р С›Р В±Р С•Р В¶Р В°РЎР‹ РЎвЂљР С‘РЎв‚¬Р С‘Р Р…РЎС“!" : "So peaceful out here! Love it when things are calm!";
+            case 2 -> ru ? "Р РЋР В»Р С‘РЎв‚¬Р С”Р С•Р С РЎвЂљР С‘РЎвЂ¦Р С•... РЎРѓР ВµР в„–РЎвЂЎР В°РЎРѓ РЎвЂЎРЎвЂљР С•-РЎвЂљР С• РЎРѓР В»РЎС“РЎвЂЎР С‘РЎвЂљРЎРѓРЎРЏ." : "Way too quiet... something is about to go wrong.";
+            case 3 -> ru ? "Р вЂќР ВµРЎР‚Р В¶Р С‘РЎРѓРЎРЉ РЎР‚РЎРЏР Т‘Р С•Р С, Р С”РЎвЂљР С•-РЎвЂљР С• Р СР С•Р В¶Р ВµРЎвЂљ Р С—РЎР‚РЎРЏРЎвЂљР В°РЎвЂљРЎРЉРЎРѓРЎРЏ." : "Stay close, it's too quiet - someone could be lurking.";
+            case 4 -> ru ? "Р РЋР С”РЎС“Р С”Р С•РЎвЂљР В°! Р вЂњР Т‘Р Вµ Р Р†Р ВµРЎРѓРЎРЉ РЎРЊР С”РЎв‚¬Р ВµР Р…?!" : "Man, it's too quiet! Where's all the action?!";
+            default -> ru ? "Р В§РЎвЂљР С•-РЎвЂљР С• РЎРѓР В»Р С‘РЎв‚¬Р С”Р С•Р С РЎвЂљР С‘РЎвЂ¦Р С• Р Р†Р С•Р С”РЎР‚РЎС“Р С–..." : "Kinda quiet out here... almost too quiet.";
         };
         if (step == 1) return switch (pers) {
-            case 1 -> ru ? "РўРёС…Рѕ - Р·РЅР°С‡РёС‚, РјРѕРЅСЃС‚СЂРѕРІ СЂСЏРґРѕРј РЅРµС‚!" : "Quiet just means no monsters around! Enjoy the peace!";
-            case 2 -> ru ? "РђРіР°, РѕР±С‹С‡РЅРѕ С‚Р°Рє Р±С‹РІР°РµС‚ РїРµСЂРµРґ Р·Р°СЃР°РґРѕР№." : "Yeah, usually right before something jumps us.";
-            case 3 -> ru ? "РќРµ СЂР°СЃСЃР»Р°Р±Р»СЏР№СЃСЏ Рё СЃРјРѕС‚СЂРё РІ РѕР±Р°." : "Stay alert and keep your guard up just in case.";
-            case 4 -> ru ? "РҐРѕС‚СЊ Р±С‹ РєС‚Рѕ-РЅРёР±СѓРґСЊ РІС‹РїСЂС‹РіРЅСѓР» СЂР°Р·РјСЏС‚СЊСЃСЏ!" : "I hope something jumps out so I can smash it!";
-            default -> ru ? "РђРіР°, СЃРјРѕС‚СЂРё РІ РѕР±Р° РЅР° РІСЃСЏРєРёР№ СЃР»СѓС‡Р°Р№." : "Yeah, keep your eyes open just in case.";
+            case 1 -> ru ? "Р СћР С‘РЎвЂ¦Р С• - Р В·Р Р…Р В°РЎвЂЎР С‘РЎвЂљ, Р СР С•Р Р…РЎРѓРЎвЂљРЎР‚Р С•Р Р† РЎР‚РЎРЏР Т‘Р С•Р С Р Р…Р ВµРЎвЂљ!" : "Quiet just means no monsters around! Enjoy the peace!";
+            case 2 -> ru ? "Р С’Р С–Р В°, Р С•Р В±РЎвЂ№РЎвЂЎР Р…Р С• РЎвЂљР В°Р С” Р В±РЎвЂ№Р Р†Р В°Р ВµРЎвЂљ Р С—Р ВµРЎР‚Р ВµР Т‘ Р В·Р В°РЎРѓР В°Р Т‘Р С•Р в„–." : "Yeah, usually right before something jumps us.";
+            case 3 -> ru ? "Р СњР Вµ РЎР‚Р В°РЎРѓРЎРѓР В»Р В°Р В±Р В»РЎРЏР в„–РЎРѓРЎРЏ Р С‘ РЎРѓР СР С•РЎвЂљРЎР‚Р С‘ Р Р† Р С•Р В±Р В°." : "Stay alert and keep your guard up just in case.";
+            case 4 -> ru ? "Р ТђР С•РЎвЂљРЎРЉ Р В±РЎвЂ№ Р С”РЎвЂљР С•-Р Р…Р С‘Р В±РЎС“Р Т‘РЎРЉ Р Р†РЎвЂ№Р С—РЎР‚РЎвЂ№Р С–Р Р…РЎС“Р В» РЎР‚Р В°Р В·Р СРЎРЏРЎвЂљРЎРЉРЎРѓРЎРЏ!" : "I hope something jumps out so I can smash it!";
+            default -> ru ? "Р С’Р С–Р В°, РЎРѓР СР С•РЎвЂљРЎР‚Р С‘ Р Р† Р С•Р В±Р В° Р Р…Р В° Р Р†РЎРѓРЎРЏР С”Р С‘Р в„– РЎРѓР В»РЎС“РЎвЂЎР В°Р в„–." : "Yeah, keep your eyes open just in case.";
         };
         if (step == 2) return switch (pers) {
-            case 1 -> ru ? "Р”РµСЂР¶РёРјСЃСЏ РІРјРµСЃС‚Рµ, Рё РІСЃС‘ Р±СѓРґРµС‚ РѕС‚Р»РёС‡РЅРѕ!" : "Stick together and nothing can go wrong!";
-            case 2 -> ru ? "Р›Р°РґРЅРѕ, РґРµСЂР¶РёСЃСЊ СЂСЏРґРѕРј, С‡С‚РѕР±С‹ РЅРµ СЃРїР°СЃР°С‚СЊ С‚РµР±СЏ." : "Fine, stick close so I don't have to rescue you.";
-            case 3 -> ru ? "РЎРѕРіР»Р°СЃРµРЅ. Р”РµСЂР¶РёРјСЃСЏ Р±Р»РёР¶Рµ Рё СЃР»РµРґРёРј Р·Р° СЃРїРёРЅРѕР№." : "Agreed. Stay close and watch every angle.";
-            case 4 -> ru ? "РҐР°-С…Р°, РґРµСЂР¶РёСЃСЊ СЂСЏРґРѕРј, РЅРµ РїСЂРѕРїСѓСЃС‚Рё Р·Р°РјРµСЃ!" : "Haha, stick close so you don't miss the fight!";
-            default -> ru ? "РџРѕРЅСЏР». Р”РµСЂР¶РёРјСЃСЏ СЂСЏРґРѕРј, С‡С‚РѕР±С‹ РЅРµ РїРѕС‚РµСЂСЏС‚СЊСЃСЏ." : "Got it. Stick close so we don't get separated.";
+            case 1 -> ru ? "Р вЂќР ВµРЎР‚Р В¶Р С‘Р СРЎРѓРЎРЏ Р Р†Р СР ВµРЎРѓРЎвЂљР Вµ, Р С‘ Р Р†РЎРѓРЎвЂ Р В±РЎС“Р Т‘Р ВµРЎвЂљ Р С•РЎвЂљР В»Р С‘РЎвЂЎР Р…Р С•!" : "Stick together and nothing can go wrong!";
+            case 2 -> ru ? "Р вЂєР В°Р Т‘Р Р…Р С•, Р Т‘Р ВµРЎР‚Р В¶Р С‘РЎРѓРЎРЉ РЎР‚РЎРЏР Т‘Р С•Р С, РЎвЂЎРЎвЂљР С•Р В±РЎвЂ№ Р Р…Р Вµ РЎРѓР С—Р В°РЎРѓР В°РЎвЂљРЎРЉ РЎвЂљР ВµР В±РЎРЏ." : "Fine, stick close so I don't have to rescue you.";
+            case 3 -> ru ? "Р РЋР С•Р С–Р В»Р В°РЎРѓР ВµР Р…. Р вЂќР ВµРЎР‚Р В¶Р С‘Р СРЎРѓРЎРЏ Р В±Р В»Р С‘Р В¶Р Вµ Р С‘ РЎРѓР В»Р ВµР Т‘Р С‘Р С Р В·Р В° РЎРѓР С—Р С‘Р Р…Р С•Р в„–." : "Agreed. Stay close and watch every angle.";
+            case 4 -> ru ? "Р ТђР В°-РЎвЂ¦Р В°, Р Т‘Р ВµРЎР‚Р В¶Р С‘РЎРѓРЎРЉ РЎР‚РЎРЏР Т‘Р С•Р С, Р Р…Р Вµ Р С—РЎР‚Р С•Р С—РЎС“РЎРѓРЎвЂљР С‘ Р В·Р В°Р СР ВµРЎРѓ!" : "Haha, stick close so you don't miss the fight!";
+            default -> ru ? "Р СџР С•Р Р…РЎРЏР В». Р вЂќР ВµРЎР‚Р В¶Р С‘Р СРЎРѓРЎРЏ РЎР‚РЎРЏР Т‘Р С•Р С, РЎвЂЎРЎвЂљР С•Р В±РЎвЂ№ Р Р…Р Вµ Р С—Р С•РЎвЂљР ВµРЎР‚РЎРЏРЎвЂљРЎРЉРЎРѓРЎРЏ." : "Got it. Stick close so we don't get separated.";
         };
         return switch (pers) {
-            case 1 -> ru ? "РњС‹ РїСЂРёРєСЂС‹РІР°РµРј РґСЂСѓРі РґСЂСѓРіР°!" : "We've got each other's backs, nothing to worry about!";
-            case 2 -> ru ? "РџРѕС‚РѕРј РЅРµ РіРѕРІРѕСЂРё, С‡С‚Рѕ СЏ РЅРµ РїСЂРµРґСѓРїСЂРµР¶РґР°Р»." : "Just don't say I didn't warn you.";
-            case 3 -> ru ? "РћС‚Р»РёС‡РЅРѕ. РџСЂРѕРІРµСЂСЏР№ СЃР»РµРїС‹Рµ Р·РѕРЅС‹ РЅР° С…РѕРґСѓ." : "Good. Watch the blind spots while we move.";
-            case 4 -> ru ? "РќСѓ Р¶Рµ! РќР°Рј РІСЃС‘ РЅРёРїРѕС‡С‘Рј!" : "Bring it on! Nothing can touch us!";
-            default -> ru ? "РњРёРјРѕ РЅР°СЃ СЃРµРіРѕРґРЅСЏ РЅРёРєС‚Рѕ РЅРµ РїСЂРѕСЃРєРѕС‡РёС‚." : "Nothing's sneaking up on us today.";
+            case 1 -> ru ? "Р СљРЎвЂ№ Р С—РЎР‚Р С‘Р С”РЎР‚РЎвЂ№Р Р†Р В°Р ВµР С Р Т‘РЎР‚РЎС“Р С– Р Т‘РЎР‚РЎС“Р С–Р В°!" : "We've got each other's backs, nothing to worry about!";
+            case 2 -> ru ? "Р СџР С•РЎвЂљР С•Р С Р Р…Р Вµ Р С–Р С•Р Р†Р С•РЎР‚Р С‘, РЎвЂЎРЎвЂљР С• РЎРЏ Р Р…Р Вµ Р С—РЎР‚Р ВµР Т‘РЎС“Р С—РЎР‚Р ВµР В¶Р Т‘Р В°Р В»." : "Just don't say I didn't warn you.";
+            case 3 -> ru ? "Р С›РЎвЂљР В»Р С‘РЎвЂЎР Р…Р С•. Р СџРЎР‚Р С•Р Р†Р ВµРЎР‚РЎРЏР в„– РЎРѓР В»Р ВµР С—РЎвЂ№Р Вµ Р В·Р С•Р Р…РЎвЂ№ Р Р…Р В° РЎвЂ¦Р С•Р Т‘РЎС“." : "Good. Watch the blind spots while we move.";
+            case 4 -> ru ? "Р СњРЎС“ Р В¶Р Вµ! Р СњР В°Р С Р Р†РЎРѓРЎвЂ Р Р…Р С‘Р С—Р С•РЎвЂЎРЎвЂР С!" : "Bring it on! Nothing can touch us!";
+            default -> ru ? "Р СљР С‘Р СР С• Р Р…Р В°РЎРѓ РЎРѓР ВµР С–Р С•Р Т‘Р Р…РЎРЏ Р Р…Р С‘Р С”РЎвЂљР С• Р Р…Р Вµ Р С—РЎР‚Р С•РЎРѓР С”Р С•РЎвЂЎР С‘РЎвЂљ." : "Nothing's sneaking up on us today.";
         };
     }
 
@@ -138,37 +138,37 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
         int pers = pIdx[slot];
         if ("Casual Banter Near Ally".equals(evName)) return banterLine(slot, pers, ru);
         if ("Mined Diamond or Debris".equals(evName)) {
-            if (slot == 0) return ru ? "Р‘Р»РµСЃС‚СЏС€РєР°! Р’РѕС‚ Р·Р° СЌС‚РёРј СЏ СЃСЋРґР° Рё РїСЂРёС€С‘Р»." : "Shiny! That's what I came here for.";
+            if (slot == 0) return ru ? "Р вЂР В»Р ВµРЎРѓРЎвЂљРЎРЏРЎв‚¬Р С”Р В°! Р вЂ™Р С•РЎвЂљ Р В·Р В° РЎРЊРЎвЂљР С‘Р С РЎРЏ РЎРѓРЎР‹Р Т‘Р В° Р С‘ Р С—РЎР‚Р С‘РЎв‚¬РЎвЂР В»." : "Shiny! That's what I came here for.";
             return switch (pers) {
-                case 1 -> ru ? "РћС‚Р»РёС‡РЅР°СЏ РЅР°С…РѕРґРєР°! Р”РµР»РёСЃСЊ СѓРґР°С‡РµР№!" : "Awesome! Nice find! Share the luck!";
-                case 2 -> ru ? "РќСѓ РґР°, РєРѕРЅРµС‡РЅРѕ... РћСЃС‚Р°РІСЊ РјРЅРµ РїР°СЂРѕС‡РєСѓ!" : "Yeah, sure... Ooh, save some for me!";
-                case 3 -> ru ? "РћСЃС‚РѕСЂРѕР¶РЅРµРµ - РїСЂРѕРІРµСЂСЊ РІСЃС‘ РІРѕРєСЂСѓРі!" : "Stay alert - Nice find! Share the luck!";
-                case 4 -> ru ? "РҐР°-С…Р°! Р”Р¶РµРєРїРѕС‚!" : "Haha! Jackpot!";
-                default -> ru ? "РћС‚Р»РёС‡РЅР°СЏ РЅР°С…РѕРґРєР°! Р”РµР»РёСЃСЊ СѓРґР°С‡РµР№!" : "Nice find! Share the luck!";
+                case 1 -> ru ? "Р С›РЎвЂљР В»Р С‘РЎвЂЎР Р…Р В°РЎРЏ Р Р…Р В°РЎвЂ¦Р С•Р Т‘Р С”Р В°! Р вЂќР ВµР В»Р С‘РЎРѓРЎРЉ РЎС“Р Т‘Р В°РЎвЂЎР ВµР в„–!" : "Awesome! Nice find! Share the luck!";
+                case 2 -> ru ? "Р СњРЎС“ Р Т‘Р В°, Р С”Р С•Р Р…Р ВµРЎвЂЎР Р…Р С•... Р С›РЎРѓРЎвЂљР В°Р Р†РЎРЉ Р СР Р…Р Вµ Р С—Р В°РЎР‚Р С•РЎвЂЎР С”РЎС“!" : "Yeah, sure... Ooh, save some for me!";
+                case 3 -> ru ? "Р С›РЎРѓРЎвЂљР С•РЎР‚Р С•Р В¶Р Р…Р ВµР Вµ - Р С—РЎР‚Р С•Р Р†Р ВµРЎР‚РЎРЉ Р Р†РЎРѓРЎвЂ Р Р†Р С•Р С”РЎР‚РЎС“Р С–!" : "Stay alert - Nice find! Share the luck!";
+                case 4 -> ru ? "Р ТђР В°-РЎвЂ¦Р В°! Р вЂќР В¶Р ВµР С”Р С—Р С•РЎвЂљ!" : "Haha! Jackpot!";
+                default -> ru ? "Р С›РЎвЂљР В»Р С‘РЎвЂЎР Р…Р В°РЎРЏ Р Р…Р В°РЎвЂ¦Р С•Р Т‘Р С”Р В°! Р вЂќР ВµР В»Р С‘РЎРѓРЎРЉ РЎС“Р Т‘Р В°РЎвЂЎР ВµР в„–!" : "Nice find! Share the luck!";
             };
         }
         if ("Critical Low Health".equals(evName)) {
             if (slot == 0) return switch (pers) {
-                case 1 -> ru ? "Р’СЃРµРіРѕ Р»РёС€СЊ С†Р°СЂР°РїРёРЅР°! Р•С‰С‘ РґРµСЂР¶РёРјСЃСЏ!" : "Tis but a scratch! Still standing!";
-                case 2 -> ru ? "РќСѓ РєРѕРЅРµС‡РЅРѕ, РїСЂРёР»РµС‚РµР»Рѕ РёРјРµРЅРЅРѕ РІ РјРµРЅСЏ." : "Of course that hit me. Why wouldn't it.";
-                case 3 -> ru ? "РћСЃС‚РѕСЂРѕР¶РЅРѕ! РџРѕ РјРЅРµ РїРѕРїР°Р»Рё!" : "Watch out! Taking hits here!";
-                case 4 -> ru ? "РҐР°! Р СЌС‚Рѕ РІСЃС‘, РЅР° С‡С‚Рѕ С‚С‹ СЃРїРѕСЃРѕР±РµРЅ?!" : "Ha! Is that all you've got?!";
-                default -> ru ? "РЈРіС…, СЏ Р·РґРµСЃСЊ РЅРµ СЃРґРѕС…РЅСѓ..." : "Ugh, I'm not dying here...";
+                case 1 -> ru ? "Р вЂ™РЎРѓР ВµР С–Р С• Р В»Р С‘РЎв‚¬РЎРЉ РЎвЂ Р В°РЎР‚Р В°Р С—Р С‘Р Р…Р В°! Р вЂўРЎвЂ°РЎвЂ Р Т‘Р ВµРЎР‚Р В¶Р С‘Р СРЎРѓРЎРЏ!" : "Tis but a scratch! Still standing!";
+                case 2 -> ru ? "Р СњРЎС“ Р С”Р С•Р Р…Р ВµРЎвЂЎР Р…Р С•, Р С—РЎР‚Р С‘Р В»Р ВµРЎвЂљР ВµР В»Р С• Р С‘Р СР ВµР Р…Р Р…Р С• Р Р† Р СР ВµР Р…РЎРЏ." : "Of course that hit me. Why wouldn't it.";
+                case 3 -> ru ? "Р С›РЎРѓРЎвЂљР С•РЎР‚Р С•Р В¶Р Р…Р С•! Р СџР С• Р СР Р…Р Вµ Р С—Р С•Р С—Р В°Р В»Р С‘!" : "Watch out! Taking hits here!";
+                case 4 -> ru ? "Р ТђР В°! Р В РЎРЊРЎвЂљР С• Р Р†РЎРѓРЎвЂ, Р Р…Р В° РЎвЂЎРЎвЂљР С• РЎвЂљРЎвЂ№ РЎРѓР С—Р С•РЎРѓР С•Р В±Р ВµР Р…?!" : "Ha! Is that all you've got?!";
+                default -> ru ? "Р Р€Р С–РЎвЂ¦, РЎРЏ Р В·Р Т‘Р ВµРЎРѓРЎРЉ Р Р…Р Вµ РЎРѓР Т‘Р С•РЎвЂ¦Р Р…РЎС“..." : "Ugh, I'm not dying here...";
             };
             return switch (pers) {
-                case 1 -> ru ? "РћС‚СЃС‚СѓРїРё Рё РїРѕРґР»РµС‡РёСЃСЊ, С‚С‹ СЃРїСЂР°РІРёС€СЊСЃСЏ!" : "Awesome! Fall back and heal up!";
-                case 2 -> ru ? "РќСѓ РґР°, РєРѕРЅРµС‡РЅРѕ... РћС‚СЃС‚СѓРїРё Рё РїРѕРґР»РµС‡РёСЃСЊ!" : "Yeah, sure... Fall back and heal up!";
-                case 3 -> ru ? "РћСЃС‚РѕСЂРѕР¶РЅРµРµ - СЏ РїСЂРёРєСЂРѕСЋ, Р»РµС‡РёСЃСЊ!" : "Stay alert - I'll cover you, heal!";
-                case 4 -> ru ? "РҐР°-С…Р°! РћС‚СЃС‚СѓРїРё Рё РїРѕРґР»РµС‡РёСЃСЊ!" : "Haha! Fall back and heal up!";
-                default -> ru ? "РћС‚СЃС‚СѓРїРё Рё РїРѕРґР»РµС‡РёСЃСЊ! РЇ РїСЂРёРєСЂРѕСЋ!" : "Fall back and heal up! I'll cover you, heal!";
+                case 1 -> ru ? "Р С›РЎвЂљРЎРѓРЎвЂљРЎС“Р С—Р С‘ Р С‘ Р С—Р С•Р Т‘Р В»Р ВµРЎвЂЎР С‘РЎРѓРЎРЉ, РЎвЂљРЎвЂ№ РЎРѓР С—РЎР‚Р В°Р Р†Р С‘РЎв‚¬РЎРЉРЎРѓРЎРЏ!" : "Awesome! Fall back and heal up!";
+                case 2 -> ru ? "Р СњРЎС“ Р Т‘Р В°, Р С”Р С•Р Р…Р ВµРЎвЂЎР Р…Р С•... Р С›РЎвЂљРЎРѓРЎвЂљРЎС“Р С—Р С‘ Р С‘ Р С—Р С•Р Т‘Р В»Р ВµРЎвЂЎР С‘РЎРѓРЎРЉ!" : "Yeah, sure... Fall back and heal up!";
+                case 3 -> ru ? "Р С›РЎРѓРЎвЂљР С•РЎР‚Р С•Р В¶Р Р…Р ВµР Вµ - РЎРЏ Р С—РЎР‚Р С‘Р С”РЎР‚Р С•РЎР‹, Р В»Р ВµРЎвЂЎР С‘РЎРѓРЎРЉ!" : "Stay alert - I'll cover you, heal!";
+                case 4 -> ru ? "Р ТђР В°-РЎвЂ¦Р В°! Р С›РЎвЂљРЎРѓРЎвЂљРЎС“Р С—Р С‘ Р С‘ Р С—Р С•Р Т‘Р В»Р ВµРЎвЂЎР С‘РЎРѓРЎРЉ!" : "Haha! Fall back and heal up!";
+                default -> ru ? "Р С›РЎвЂљРЎРѓРЎвЂљРЎС“Р С—Р С‘ Р С‘ Р С—Р С•Р Т‘Р В»Р ВµРЎвЂЎР С‘РЎРѓРЎРЉ! Р Р‡ Р С—РЎР‚Р С‘Р С”РЎР‚Р С•РЎР‹!" : "Fall back and heal up! I'll cover you, heal!";
             };
         }
         return switch (pers) {
-            case 1 -> ru ? "РљР°РєРѕР№ С‡СѓРґРµСЃРЅС‹Р№ РґРµРЅСЊ РґР»СЏ РёСЃСЃР»РµРґРѕРІР°РЅРёР№!" : "What a peaceful day to explore!";
-            case 2 -> ru ? "РЎРЅРѕРІР° Р±СЂРѕР¶Сѓ РєСЂСѓРіР°РјРё..." : "Walking around in circles again...";
-            case 3 -> ru ? "РќР°РґРѕ РїРѕРіР»СЏРґС‹РІР°С‚СЊ РїРѕ СЃС‚РѕСЂРѕРЅР°Рј Рё РІ С‚РµРЅРё." : "Better keep an eye on the shadows.";
-            case 4 -> ru ? "Р“РґРµ РІРµСЃСЊ РґРІРёР¶? РЎРєСѓС‡РЅРѕ!" : "Where's the action? I'm getting bored!";
-            default -> ru ? "РўРёС…Рѕ С‚СѓС‚ РІ РѕРґРёРЅРѕС‡РµСЃС‚РІРµ..." : "Quiet out here on my own...";
+            case 1 -> ru ? "Р С™Р В°Р С”Р С•Р в„– РЎвЂЎРЎС“Р Т‘Р ВµРЎРѓР Р…РЎвЂ№Р в„– Р Т‘Р ВµР Р…РЎРЉ Р Т‘Р В»РЎРЏ Р С‘РЎРѓРЎРѓР В»Р ВµР Т‘Р С•Р Р†Р В°Р Р…Р С‘Р в„–!" : "What a peaceful day to explore!";
+            case 2 -> ru ? "Р РЋР Р…Р С•Р Р†Р В° Р В±РЎР‚Р С•Р В¶РЎС“ Р С”РЎР‚РЎС“Р С–Р В°Р СР С‘..." : "Walking around in circles again...";
+            case 3 -> ru ? "Р СњР В°Р Т‘Р С• Р С—Р С•Р С–Р В»РЎРЏР Т‘РЎвЂ№Р Р†Р В°РЎвЂљРЎРЉ Р С—Р С• РЎРѓРЎвЂљР С•РЎР‚Р С•Р Р…Р В°Р С Р С‘ Р Р† РЎвЂљР ВµР Р…Р С‘." : "Better keep an eye on the shadows.";
+            case 4 -> ru ? "Р вЂњР Т‘Р Вµ Р Р†Р ВµРЎРѓРЎРЉ Р Т‘Р Р†Р С‘Р В¶? Р РЋР С”РЎС“РЎвЂЎР Р…Р С•!" : "Where's the action? I'm getting bored!";
+            default -> ru ? "Р СћР С‘РЎвЂ¦Р С• РЎвЂљРЎС“РЎвЂљ Р Р† Р С•Р Т‘Р С‘Р Р…Р С•РЎвЂЎР ВµРЎРѓРЎвЂљР Р†Р Вµ..." : "Quiet out here on my own...";
         };
     }
 

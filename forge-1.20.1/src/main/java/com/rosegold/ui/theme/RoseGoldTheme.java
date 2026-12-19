@@ -36,6 +36,14 @@ public final class RoseGoldTheme {
         g.pose().popPose();
     }
 
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, Boolean> TEX_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static boolean hasResourceCached(net.minecraft.resources.ResourceLocation rl) {
+        if (rl == null) return false;
+        if (TEX_CACHE.size() > 128) TEX_CACHE.clear();
+        return TEX_CACHE.computeIfAbsent(rl, k -> net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(k).isPresent());
+    }
+
     public static void drawBackdrop(GuiGraphics g, int w, int h, float shiftX, float shiftY) {
         g.fillGradient(0, 0, w, h, BG_TOP, BG_BOTTOM);
         int glowCx = (int) (w * 0.5f + shiftX * 1.4f);

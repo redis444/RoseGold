@@ -26,6 +26,8 @@ public final class RoseGoldConfigScreen extends Screen {
     private RoseButton saveBtn;
     private float targetScroll = 0f;
     private float targetCatScroll = 0f;
+    private List<String> cachedCategories = List.of();
+    private List<ConfigEntryData> cachedVisible = List.of();
     private ConfigEntryData draggingSlider = null;
 
     public RoseGoldConfigScreen(Screen parent, String modTitle, List<ModConfig> configs) {
@@ -34,7 +36,7 @@ public final class RoseGoldConfigScreen extends Screen {
         this.modTitle = modTitle;
         for (ModConfig mc : configs)
             if (mc.getSpec() instanceof ForgeConfigSpec fcs) sessions.add(new ConfigSession(mc, ForgeSpecScanner.scan(fcs)));
-        ensureValidCategory();
+        ensureValidCategory(); rebuildCache();
     }
 
     private void ensureValidCategory() {
@@ -48,7 +50,7 @@ public final class RoseGoldConfigScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        ensureValidCategory();
+        ensureValidCategory(); rebuildCache();
         int tabX = 16;
         for (int i = 0; i < sessions.size(); i++) {
             final int idx = i;
@@ -72,20 +74,30 @@ public final class RoseGoldConfigScreen extends Screen {
         searchBox.setBordered(false);
         searchBox.setTextColor(RoseGoldTheme.TEXT_PRIMARY);
         searchBox.setHint(Component.translatable("rosegold.config.search"));
-        searchBox.setResponder(q -> targetScroll = 0f);
+        searchBox.setResponder(q -> { targetScroll = 0f; rebuildCache(); });
         addRenderableWidget(searchBox);
         saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20, Component.translatable("rosegold.config.save"), true, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).save(); });
         addRenderableWidget(saveBtn);
         addRenderableWidget(new RoseButton(anim, "reset", 118, height - 30, 96, 20, Component.translatable("rosegold.config.reset_all"), false, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).resetAll(); }));
         addRenderableWidget(new RoseButton(anim, "back", width - 96, height - 30, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose()));
     }
-    private List<String> getCategories(ConfigSession s) {
+    private void rebuildCache() {
+        if (sessions.isEmpty()) { cachedCategories = List.of(); cachedVisible = List.of(); return; }
+        ConfigSession s = sessions.get(activeTab);
+        cachedCategories = computeCategories(s);
+        cachedVisible = computeVisible(s);
+    }
+
+    private List<String> getCategories(ConfigSession s) { return cachedCategories.isEmpty() ? computeCategories(s) : cachedCategories; }
+    private List<ConfigEntryData> computeVisible(ConfigSession s) { return cachedVisible; }
+
+    private List<String> computeCategories(ConfigSession s) {
         Set<String> c = new LinkedHashSet<>();
         for (ConfigEntryData e : s.entries()) c.add(e.category());
         return new ArrayList<>(c);
     }
 
-    private List<ConfigEntryData> getVisible(ConfigSession s) {
+    private List<ConfigEntryData> computeVisible(ConfigSession s) {
         String q = searchBox != null ? searchBox.getValue().trim().toLowerCase(Locale.ROOT) : "";
         String modId = s.modConfig().getModId();
         return s.entries().stream()
@@ -136,7 +148,7 @@ public final class RoseGoldConfigScreen extends Screen {
             if (mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
                 List<String> cats = getCategories(s);
                 int idx = (int) ((my - 80 + anim.get("cat_scroll", 0f)) / 21);
-                if (idx >= 0 && idx < cats.size()) { selectedCategory = cats.get(idx); if (searchBox != null) searchBox.setValue(""); targetScroll = 0f; return true; }
+                if (idx >= 0 && idx < cats.size()) { selectedCategory = cats.get(idx); if (searchBox != null) searchBox.setValue(""); targetScroll = 0f; rebuildCache(); return true; }
             }
             int rightX = leftW + 8, ctrlW = 136, ctrlX = width - 44 - ctrlW;
             if (my >= 56 && my <= height - 38 && mx >= rightX) {
