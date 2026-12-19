@@ -2,6 +2,7 @@ package com.rosegold.ui.scene;
 
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -13,22 +14,25 @@ import java.io.File;
 import java.util.*;
 
 public final class DialogueSimulatorScreen extends DialogueStageScreen {
+    private static final Random RNG = new Random();
     private static final String[] PERS = {"DEFAULT", "OPTIMIST", "CYNIC", "CAUTIOUS", "RECKLESS"};
     private static final String[] VOICES = {"AUTO", "HARP", "FLUTE", "GUITAR", "XYLOPHONE", "BANJO", "BASS"};
-    private static final String[] SOLO_EVENTS = {"Found Diamond", "Low Health", "Creeper Nearby"};
-    private static final String[] ALL_EVENTS = {"Found Diamond", "Low Health", "Creeper Nearby", "Ally Low Health (MP)", "Team Banter (MP)"};
+    private static final String[] SOLO_EVENTS = {"Mined Diamond or Debris", "Critical Low Health", "Idle Thoughts (Solo)"};
+    private static final String[] MP_EVENTS = {"Casual Banter Near Ally", "Mined Diamond or Debris", "Critical Low Health"};
     private final int[] pIdx = {0, 1, 2, 3};
     private final int[] vIdx = {0, 1, 2, 3};
     private int evIdx = 0;
-    private int previewNotesLeft = 0;
+    private int topicIdx = 0;
+
+    private int notesLeft = 0;
     private long nextNoteMs = 0L;
-    private int previewSlot = 0;
+    private int speakingAudioSlot = 0;
 
     public DialogueSimulatorScreen(Screen parent) {
         super(parent, Component.literal("Dialogue Simulator"));
     }
 
-    private String[] activeEvents() { return participantCount > 1 ? ALL_EVENTS : SOLO_EVENTS; }
+    private String[] activeEvents() { return participantCount > 1 ? MP_EVENTS : SOLO_EVENTS; }
 
     @Override protected ResourceLocation getCharacterTexture(int slot) { return null; }
     @Override protected String getEventLabel() { String[] ev = activeEvents(); return ev[evIdx % ev.length]; }
@@ -40,6 +44,7 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
         super.onCycleEvent(dir);
         String[] ev = activeEvents();
         evIdx = Math.floorMod(evIdx + dir, ev.length);
+        topicIdx = (topicIdx + 1) % 3;
     }
 
     @Override protected void onCyclePersonality(int slot, int dir) { pIdx[slot] = Math.floorMod(pIdx[slot] + dir, PERS.length); }
@@ -47,8 +52,15 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
 
     @Override
     protected void onPlayVoicePreview(int slot) {
-        this.previewSlot = slot;
-        this.previewNotesLeft = 5;
+        onPlayLineAudio(slot, "Hello there!");
+    }
+
+    @Override
+    protected void onPlayLineAudio(int slot, String text) {
+        this.speakingAudioSlot = slot;
+        int nonSpace = 0;
+        for (int i = 0; i < text.length(); i++) if (!Character.isWhitespace(text.charAt(i))) nonSpace++;
+        this.notesLeft = Math.max(3, Math.min(18, nonSpace / 2));
         this.nextNoteMs = System.currentTimeMillis();
     }
 
@@ -59,8 +71,9 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
         Util.getPlatform().openFile(dir);
     }
 
-    private SoundEvent soundForVoice(int voiceIndex) {
-        return switch (voiceIndex) {
+    private SoundEvent soundForVoice(int slot, int voiceIndex) {
+        int v = voiceIndex == 0 ? (1 + (slot % 6)) : voiceIndex;
+        return switch (v) {
             case 2 -> SoundEvents.NOTE_BLOCK_FLUTE.value();
             case 3 -> SoundEvents.NOTE_BLOCK_GUITAR.value();
             case 4 -> SoundEvents.NOTE_BLOCK_XYLOPHONE.value();
@@ -71,59 +84,101 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
     }
 
     @Override
-    public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (previewNotesLeft > 0 && System.currentTimeMillis() >= nextNoteMs) {
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (notesLeft > 0 && System.currentTimeMillis() >= nextNoteMs) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.getSoundManager() != null) {
-                float pitch = 0.85f + (5 - previewNotesLeft) * 0.08f + (previewSlot * 0.05f);
-                mc.getSoundManager().play(SimpleSoundInstance.forUI(soundForVoice(vIdx[previewSlot]), pitch, 0.9f));
+                float basePitch = 0.88f + ((speakingAudioSlot * 2) % 5) * 0.06f;
+                float pitch = basePitch + RNG.nextFloat() * 0.12f;
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(soundForVoice(speakingAudioSlot, vIdx[speakingAudioSlot]), pitch, 0.8f));
             }
-            previewNotesLeft--;
-            nextNoteMs = System.currentTimeMillis() + 110L;
+            notesLeft--;
+            nextNoteMs = System.currentTimeMillis() + 100L;
         }
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private String lineFor(int slot, int eventIndex) {
-        int p = pIdx[slot];
-        if (eventIndex == 0) {
-            return switch (p) {
-                case 1 -> "Алмазы! Сегодня явно мой день!";
-                case 2 -> "Ну алмазы. Надолго ли они мне...";
-                case 3 -> "Сначала осмотрю потолок и лаву вокруг.";
-                case 4 -> "Кирку наголо, копаю всё подряд!";
-                default -> "Ого, алмазы прямо передо мной!";
+    private String banterLine(int step, int pers) {
+        if (step == 0) {
+            return switch (pers) {
+                case 1 -> "Как тут спокойно! Обожаю, когда всё так тихо!";
+                case 2 -> "Слишком тихо... сейчас точно что-нибудь пойдёт не так.";
+                case 3 -> "Держись рядом, слишком тихо - кто-то может прятаться.";
+                case 4 -> "Эх, слишком тихо! Где весь экшен?!";
+                default -> "Что-то прям слишком тихо вокруг... не нравится мне это.";
             };
-        } else if (eventIndex == 1) {
-            return switch (p) {
-                case 1 -> "Ничего, сейчас отхилюсь и пойду дальше!";
-                case 2 -> "Вот и добегался... классика.";
-                case 3 -> "Срочно отступаю и закрываюсь блоками!";
-                case 4 -> "Ещё полсердца есть - можно драться!";
-                default -> "Плохо дело, здоровье на нуле...";
+        } else if (step == 1) {
+            return switch (pers) {
+                case 1 -> "Тихо - значит, монстров рядом нет! Наслаждайся!";
+                case 2 -> "Ага, обычно так бывает прямо перед засадой.";
+                case 3 -> "Не расслабляйся и смотри в оба на всякий случай.";
+                case 4 -> "Скукота! Хоть бы кто-нибудь выпрыгнул размяться!";
+                default -> "Ага, смотри в оба на всякий случай.";
             };
-        } else if (eventIndex == 2) {
-            return switch (p) {
-                case 1 -> "Ой, зелёный гость! Бегу отсюда!";
-                case 2 -> "Ну конечно, именно сейчас и здесь.";
-                case 3 -> "Назад! Не подпускаю его ближе пяти блоков!";
-                case 4 -> "Щас я его с крита снесу!";
-                default -> "Что за шипение?! Крипер!";
+        } else if (step == 2) {
+            return switch (pers) {
+                case 1 -> "Понял! Держимся вместе, и всё будет отлично!";
+                case 2 -> "Ладно, держись рядом, чтобы мне не пришлось спасать.";
+                case 3 -> "Согласен. Держимся ближе и следим за спиной.";
+                case 4 -> "Ха-ха, держись рядом, чтобы не пропустить замес!";
+                default -> "Понял. Держимся рядом, чтобы не потеряться.";
             };
-        } else if (eventIndex == 3) {
-            return slot == 0 ? "Эй, ты там держишься?! Подлатайся!" : "Спасибо, прикрой на пару секунд!";
         } else {
-            return slot == 0 ? "Куда дальше двинем?" : "Туда, где меньше криперов.";
+            return switch (pers) {
+                case 1 -> "Мы прикрываем друг друга, переживать не о чем!";
+                case 2 -> "Потом не говори, что я не предупреждал.";
+                case 3 -> "Отлично. Проверяй слепые зоны на ходу.";
+                case 4 -> "Ну же! Нам всё нипочём!";
+                default -> "Мимо нас сегодня никто не проскочит.";
+            };
         }
+    }
+
+    private String eventLine(int slot, String evName) {
+        int pers = pIdx[slot];
+        if ("Casual Banter Near Ally".equals(evName)) return banterLine(slot, pers);
+        if ("Mined Diamond or Debris".equals(evName)) {
+            if (slot == 0) return "Блестяшка! Вот за этим я сюда и пришёл.";
+            return switch (pers) {
+                case 1 -> "Отлично! Отличная находка! Делись удачей!";
+                case 2 -> "Ну да, конечно... Ого, оставь мне парочку!";
+                case 3 -> "Осторожнее - Отличная находка! Делись удачей!";
+                case 4 -> "Ха-ха! Джекпот!";
+                default -> "Отличная находка! Делись удачей!";
+            };
+        }
+        if ("Critical Low Health".equals(evName)) {
+            if (slot == 0) return switch (pers) {
+                case 1 -> "Всего лишь царапина! Ещё держимся!";
+                case 2 -> "Ну конечно, прилетело именно в меня.";
+                case 3 -> "Осторожно! По мне попали!";
+                case 4 -> "Ха! И это всё, на что ты способен?!";
+                default -> "Угх, я здесь не сдохну...";
+            };
+            return switch (pers) {
+                case 1 -> "Отлично! Отступи и подлечись!";
+                case 2 -> "Ну да, конечно... Отступи и подлечись!";
+                case 3 -> "Осторожнее - Я прикрою, лечись!";
+                case 4 -> "Ха-ха! Отступи и подлечись!";
+                default -> "Отступи и подлечись! Я прикрою!";
+            };
+        }
+        return switch (pers) {
+            case 1 -> "Какой чудесный день для исследований!";
+            case 2 -> "Снова брожу кругами...";
+            case 3 -> "Надо поглядывать по сторонам и в тени.";
+            case 4 -> "Где весь движ? Скучно!";
+            default -> "Тихо тут в одиночестве...";
+        };
     }
 
     @Override
     protected List<DialogueLine> getDialogueLines() {
         int[] colors = {0xFFF5EFEF, 0xFFE5A49B, 0xFFF3C6B8, 0xFF8FD694};
-        int curEv = evIdx % activeEvents().length;
+        String evName = getEventLabel();
         List<DialogueLine> list = new ArrayList<>();
         for (int i = 0; i < participantCount; i++) {
-            list.add(new DialogueLine(i, lineFor(i, curEv), colors[i]));
+            list.add(new DialogueLine(i, eventLine(i, evName), colors[i]));
         }
         return list;
     }

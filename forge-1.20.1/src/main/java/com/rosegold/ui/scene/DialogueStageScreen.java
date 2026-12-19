@@ -37,6 +37,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected void onCyclePersonality(int slotIndex, int dir) {}
     protected void onCycleVoice(int slotIndex, int dir) {}
     protected void onPlayVoicePreview(int slotIndex) {}
+    protected void onPlayLineAudio(int slotIndex, String text) { onPlayVoicePreview(slotIndex); }
     protected void onOpenSoundsFolder() {}
 
     protected void triggerLine(int index, DialogueLine line) {
@@ -44,7 +45,7 @@ public abstract class DialogueStageScreen extends Screen {
         int slot = Math.max(0, Math.min(participantCount - 1, line.participantIndex()));
         this.speakingSlot = slot;
         this.selectedSlot = slot;
-        onPlayVoicePreview(slot);
+        onPlayLineAudio(slot, line.text());
     }
 
     @Override
@@ -93,7 +94,7 @@ public abstract class DialogueStageScreen extends Screen {
         autoPlaying = !autoPlaying;
         if (autoPlaying) {
             List<DialogueLine> lines = getDialogueLines();
-            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); nextLineAtMs = System.currentTimeMillis() + 1400L; }
+            if (!lines.isEmpty()) { triggerLine(0, lines.get(0)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 700L); }
             else autoPlaying = false;
         }
         init();
@@ -147,7 +148,7 @@ public abstract class DialogueStageScreen extends Screen {
         if (autoPlaying && System.currentTimeMillis() >= nextLineAtMs) {
             List<DialogueLine> lines = getDialogueLines();
             int next = activeLineIndex + 1;
-            if (next < lines.size()) { triggerLine(next, lines.get(next)); nextLineAtMs = System.currentTimeMillis() + 1400L; }
+            if (next < lines.size()) { triggerLine(next, lines.get(next)); nextLineAtMs = System.currentTimeMillis() + Math.max(1200L, lines.get(0).text().length() * 55L + 700L); }
             else { autoPlaying = false; init(); }
         }
 
