@@ -104,7 +104,14 @@ public final class VoiceControlHelper {
             Files.createDirectories(p.getParent());
             Files.writeString(p, fileName == null ? "" : fileName, StandardCharsets.UTF_8);
         } catch (Throwable ignored) {}
-        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge(); if (b != null) b.onSelectOgg(fileName == null ? "" : fileName);
+        String fn = fileName == null ? "" : fileName;
+        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
+        if (b != null) { b.onSelectOgg(fn); return; }
+        try {
+            Class.forName("com.dialogues.client.CustomVoiceSoundManager")
+                .getMethod("setSelectedCustomFile", String.class)
+                .invoke(null, fn);
+        } catch (Throwable ignored) {}
     }
 
     public static void playPreview(ConfigSession s, ConfigEntryData e) {
@@ -153,12 +160,16 @@ public final class VoiceControlHelper {
         }
     }
 
-        private static boolean tryPlayDialoguesCustomOgg(String fileName) {
-        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
-        if (b == null) return false;
+            private static boolean tryPlayDialoguesCustomOgg(String fileName) {
         Minecraft mc = Minecraft.getInstance();
         UUID id = mc.player != null ? mc.player.getUUID() : new UUID(0L, 1L);
-        return b.playOgg(mc, id, fileName, activeBasePitch, activeVolume);
+        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
+        if (b != null) return b.playOgg(mc, id, fileName, activeBasePitch, activeVolume);
+        try {
+            Class<?> cls = Class.forName("com.dialogues.client.CustomVoiceSoundManager");
+            var m = cls.getMethod("tryPlayCustomVoice", Minecraft.class, UUID.class, String.class, float.class, float.class);
+            return Boolean.TRUE.equals(m.invoke(null, mc, id, fileName, activeBasePitch, activeVolume));
+        } catch (Throwable ignored) { return false; }
     }
 
     public static void notifyDialoguesSync() {
