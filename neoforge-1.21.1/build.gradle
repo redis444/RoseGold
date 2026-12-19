@@ -1,0 +1,30 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.42-beta'
+}
+
+version = "${mod_version}"
+group = mod_group_id
+base { archivesName = "${mod_id}-neoforge" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neoforge_version
+    runs {
+        client { client() }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var props = [
+        minecraft_version: minecraft_version, neoforge_version: neoforge_version,
+        mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_authors: mod_authors
+    ]
+    inputs.properties props
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

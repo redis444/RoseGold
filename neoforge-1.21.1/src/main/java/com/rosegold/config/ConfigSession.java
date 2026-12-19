@@ -1,0 +1,66 @@
+package com.rosegold.config;
+
+import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.config.ModConfig;
+import java.util.*;
+
+public final class ConfigSession {
+    private final ModConfig modConfig;
+    private final List<ConfigEntryData> entries;
+    private final Map<List<String>, Object> draft = new LinkedHashMap<>();
+
+    public ConfigSession(ModConfig modConfig, List<ConfigEntryData> entries) {
+        this.modConfig = modConfig;
+        this.entries = entries;
+        for (ConfigEntryData e : entries) draft.put(e.path(), readLive(e));
+    }
+
+    private Object readLive(ConfigEntryData e) {
+        if (modConfig.getConfigData() != null && modConfig.getConfigData().contains(e.path())) {
+            Object raw = modConfig.getConfigData().get(e.path());
+            Object specVal = e.configValue().get();
+            if (specVal instanceof Enum<?> en && raw instanceof String str) {
+                for (Object c : en.getDeclaringClass().getEnumConstants())
+                    if (c.toString().equalsIgnoreCase(str)) return c;
+            }
+            if (raw != null) return raw;
+        }
+        return e.configValue().get();
+    }
+
+    public ModConfig modConfig() { return modConfig; }
+    public List<ConfigEntryData> entries() { return entries; }
+    public Object get(List<String> path) { return draft.get(path); }
+    public void set(List<String> path, Object val) { draft.put(path, val); }
+
+    public boolean isModified(ConfigEntryData e) {
+        return !Objects.equals(draft.get(e.path()), e.configValue().getDefault());
+    }
+
+    public boolean isDirty() {
+        for (ConfigEntryData e : entries)
+            if (!Objects.equals(draft.get(e.path()), readLive(e))) return true;
+        return false;
+    }
+
+    public void resetEntry(ConfigEntryData e) { draft.put(e.path(), e.configValue().getDefault()); }
+
+    public void resetAll() {
+        for (ConfigEntryData e : entries) draft.put(e.path(), e.configValue().getDefault());
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void save() {
+        for (ConfigEntryData e : entries) {
+            Object val = draft.get(e.path());
+            if (val == null) continue;
+            ((ModConfigSpec.ConfigValue) e.configValue()).set(val);
+            if (modConfig.getConfigData() != null) {
+                modConfig.getConfigData().set(e.path(), val instanceof Enum<?> en ? en.name() : val);
+            }
+        }
+        if (modConfig.getSpec() instanceof ModConfigSpec fcs) fcs.save();
+        if (modConfig.getConfigData() instanceof CommentedFileConfig cfc) cfc.save();
+    }
+}
