@@ -173,6 +173,7 @@ public final class VoiceControlHelper {
     }
 
     public static void notifyDialoguesSync() {
+        var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge(); if (b != null) { b.syncToServer(); return; }
         try { Class.forName("com.dialogues.client.ClientDialogueHandler").getMethod("syncVoiceToServer").invoke(null); } catch (Throwable ignored) {}
     }
 }

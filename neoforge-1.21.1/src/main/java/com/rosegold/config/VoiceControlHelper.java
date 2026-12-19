@@ -107,7 +107,6 @@ public final class VoiceControlHelper {
         String fn = fileName == null ? "" : fileName;
         var b = com.rosegold.api.RoseGoldAPI.getVoiceBridge();
         if (b != null) { b.onSelectOgg(fn); return; }
-        var bridge = com.rosegold.api.RoseGoldAPI.getVoiceBridge(); if (bridge != null) bridge.onSelectOgg(fileName == null ? "" : fileName);
     }
 
     public static void playPreview(ConfigSession s, ConfigEntryData e) {
