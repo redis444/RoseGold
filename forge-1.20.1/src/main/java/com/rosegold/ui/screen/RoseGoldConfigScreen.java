@@ -1,15 +1,15 @@
 package com.rosegold.ui.screen;
 
-import com.rosegold.config.ConfigEntryData;
-import com.rosegold.config.ConfigSession;
-import com.rosegold.config.ForgeSpecScanner;
+import com.rosegold.config.*;
 import com.rosegold.ui.anim.AnimationEngine;
 import com.rosegold.ui.render.ParallaxCanvas;
 import com.rosegold.ui.theme.RoseGoldTheme;
 import com.rosegold.ui.widget.RoseButton;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
 import java.util.*;
@@ -19,20 +19,20 @@ public final class RoseGoldConfigScreen extends Screen {
     private final String modTitle;
     private final List<ConfigSession> sessions = new ArrayList<>();
     private int activeTab = 0;
+    private String selectedCategory = "ALL";
+    private EditBox searchBox;
     private final AnimationEngine anim = new AnimationEngine();
     private final ParallaxCanvas parallax = new ParallaxCanvas(anim);
     private RoseButton saveBtn;
     private float targetScroll = 0f;
+    private ConfigEntryData draggingSlider = null;
 
     public RoseGoldConfigScreen(Screen parent, String modTitle, List<ModConfig> configs) {
         super(Component.literal(modTitle));
         this.parent = parent;
         this.modTitle = modTitle;
-        for (ModConfig mc : configs) {
-            if (mc.getSpec() instanceof ForgeConfigSpec fcs) {
-                sessions.add(new ConfigSession(mc, ForgeSpecScanner.scan(fcs)));
-            }
-        }
+        for (ModConfig mc : configs)
+            if (mc.getSpec() instanceof ForgeConfigSpec fcs) sessions.add(new ConfigSession(mc, ForgeSpecScanner.scan(fcs)));
     }
 
     @Override
@@ -41,52 +41,75 @@ public final class RoseGoldConfigScreen extends Screen {
         int tabX = 16;
         for (int i = 0; i < sessions.size(); i++) {
             final int idx = i;
-            String label = sessions.get(i).modConfig().getType().name();
-            addRenderableWidget(new RoseButton(anim, "tab_" + i, tabX, 34, 72, 18,
-                Component.literal(label), i == activeTab, b -> { activeTab = idx; targetScroll = 0f; init(); }));
+            addRenderableWidget(new RoseButton(anim, "tab_" + i, tabX, 32, 72, 18,
+                Component.literal(sessions.get(i).modConfig().getType().name()), i == activeTab,
+                b -> { activeTab = idx; selectedCategory = "ALL"; targetScroll = 0f; init(); }));
             tabX += 76;
         }
-        saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20,
-            Component.translatable("rosegold.config.save"), true, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).save(); });
+        int leftW = Math.max(135, (int) (width * 0.25f));
+        searchBox = new EditBox(font, 16, 56, leftW - 22, 18, Component.translatable("rosegold.mods.search"));
+        searchBox.setHint(Component.translatable("rosegold.mods.search"));
+        searchBox.setResponder(q -> targetScroll = 0f);
+        addRenderableWidget(searchBox);
+        saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20, Component.translatable("rosegold.config.save"), true, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).save(); });
         addRenderableWidget(saveBtn);
-        addRenderableWidget(new RoseButton(anim, "reset", 118, height - 30, 96, 20,
-            Component.translatable("rosegold.config.reset_all"), false, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).resetAll(); }));
-        addRenderableWidget(new RoseButton(anim, "back", width - 96, height - 30, 80, 20,
-            Component.translatable("rosegold.config.back"), false, b -> onClose()));
+        addRenderableWidget(new RoseButton(anim, "reset", 118, height - 30, 96, 20, Component.translatable("rosegold.config.reset_all"), false, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).resetAll(); }));
+        addRenderableWidget(new RoseButton(anim, "back", width - 96, height - 30, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose()));
+    }
+    private List<String> getCategories(ConfigSession s) {
+        Set<String> c = new LinkedHashSet<>(); c.add("ALL");
+        for (ConfigEntryData e : s.entries()) c.add(e.category());
+        return new ArrayList<>(c);
+    }
+
+    private List<ConfigEntryData> getVisible(ConfigSession s) {
+        String q = searchBox != null ? searchBox.getValue().trim().toLowerCase(Locale.ROOT) : "";
+        return s.entries().stream()
+            .filter(e -> "ALL".equals(selectedCategory) || e.category().equals(selectedCategory))
+            .filter(e -> q.isEmpty() || e.key().toLowerCase(Locale.ROOT).contains(q) || e.comment().toLowerCase(Locale.ROOT).contains(q)).toList();
+    }
+
+    private void applySlider(ConfigSession s, ConfigEntryData e, double mx, int cx, int cw) {
+        if (e.minVal() == null || e.maxVal() == null) return;
+        double raw = e.minVal() + Math.max(0.0, Math.min(1.0, (mx - cx) / (double) cw)) * (e.maxVal() - e.minVal());
+        Object cur = s.get(e.path());
+        s.set(e.path(), (cur instanceof Integer) ? (int) Math.round(raw) : Math.round(raw * 100.0) / 100.0);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
         if (sessions.isEmpty()) return false;
-        int max = Math.max(0, sessions.get(activeTab).entries().size() * 32 - (height - 96));
+        int max = Math.max(0, getVisible(sessions.get(activeTab)).size() * 32 - (height - 96));
         targetScroll = Math.max(0f, Math.min(max, targetScroll - (float) delta * 26f));
         return true;
     }
 
     @Override
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings("unchecked")
     public boolean mouseClicked(double mx, double my, int btn) {
-        if (!sessions.isEmpty() && btn == 0 && my >= 58 && my <= height - 38) {
-            ConfigSession session = sessions.get(activeTab);
-            float scroll = anim.get("cfg_scroll", 0f);
-            List<ConfigEntryData> list = session.entries();
-            for (int i = 0; i < list.size(); i++) {
-                int y = (int) (58 + i * 32 - scroll);
-                if (my >= y && my <= y + 28) {
-                    ConfigEntryData e = list.get(i);
-                    Object cur = session.get(e.path());
-                    if (mx >= width - 38 && mx <= width - 18) { session.resetEntry(e); return true; }
-                    if (mx >= width - 168 && mx <= width - 44) {
-                        if (cur instanceof Boolean b) { session.set(e.path(), !b); return true; }
-                        else if (cur instanceof Enum<?> en) {
-                            Object[] constants = en.getDeclaringClass().getEnumConstants();
-                            session.set(e.path(), constants[(en.ordinal() + 1) % constants.length]);
-                            return true;
-                        } else if (cur instanceof Number num) {
-                            double next = num.doubleValue() + (cur instanceof Integer ? 1 : 0.1);
-                            if (!e.valueSpec().test(next)) next = ((Number) e.getDefault()).doubleValue();
-                            session.set(e.path(), (cur instanceof Integer) ? (int) Math.round(next) : Math.round(next * 100.0) / 100.0);
-                            return true;
+        if (!sessions.isEmpty() && btn == 0) {
+            ConfigSession s = sessions.get(activeTab);
+            int leftW = Math.max(135, (int) (width * 0.25f));
+            if (mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
+                List<String> cats = getCategories(s);
+                int idx = (int) ((my - 80) / 24);
+                if (idx >= 0 && idx < cats.size()) { selectedCategory = cats.get(idx); targetScroll = 0f; return true; }
+            }
+            int rightX = leftW + 8, ctrlW = 136, ctrlX = width - 44 - ctrlW;
+            if (my >= 56 && my <= height - 38 && mx >= rightX) {
+                List<ConfigEntryData> vis = getVisible(s);
+                for (int i = 0; i < vis.size(); i++) {
+                    int y = (int) (56 + i * 32 - anim.get("cfg_scroll", 0f));
+                    if (my >= y && my <= y + 28) {
+                        ConfigEntryData e = vis.get(i);
+                        if (mx >= width - 38 && mx <= width - 18) { s.resetEntry(e); return true; }
+                        if (mx >= ctrlX && mx <= ctrlX + ctrlW) {
+                            Object cur = s.get(e.path());
+                            if (cur instanceof Boolean b) { s.set(e.path(), !b); return true; }
+                            if (cur instanceof Enum<?> en) { Object[] c = en.getDeclaringClass().getEnumConstants(); s.set(e.path(), c[(en.ordinal() + 1) % c.length]); return true; }
+                            if (cur instanceof Number && e.minVal() != null) { draggingSlider = e; applySlider(s, e, mx, ctrlX, ctrlW); return true; }
+                            if (e.isHexColor() && minecraft != null) { minecraft.setScreen(new HexColorScreen(this, e.key(), String.valueOf(cur), h -> s.set(e.path(), h))); return true; }
+                            if (cur instanceof List<?> l && minecraft != null) { minecraft.setScreen(new ListEditorScreen(this, e.key(), (List<String>) l, u -> s.set(e.path(), u))); return true; }
                         }
                     }
                 }
@@ -96,37 +119,50 @@ public final class RoseGoldConfigScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(double mx, double my, int btn, double dx, double dy) {
+        if (draggingSlider != null && !sessions.isEmpty()) { applySlider(sessions.get(activeTab), draggingSlider, mx, width - 180, 136); return true; }
+        return super.mouseDragged(mx, my, btn, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int btn) { draggingSlider = null; return super.mouseReleased(mx, my, btn); }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        anim.beginFrame();
-        parallax.updateCursor(mouseX, mouseY, width, height);
+        anim.beginFrame(); parallax.updateCursor(mouseX, mouseY, width, height);
         RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(8f), parallax.offsetY(8f));
         g.drawString(font, modTitle + " // Config", 16, 14, RoseGoldTheme.ACCENT_GOLD);
-
+        List<FormattedCharSequence> tip = null;
         if (!sessions.isEmpty()) {
-            ConfigSession session = sessions.get(activeTab);
-            saveBtn.active = session.isDirty();
+            ConfigSession s = sessions.get(activeTab); saveBtn.active = s.isDirty();
+            int leftW = Math.max(135, (int) (width * 0.25f));
+            List<String> cats = getCategories(s);
+            for (int i = 0; i < cats.size(); i++) {
+                int cy = 80 + i * 24; if (cy + 20 > height - 38) break;
+                boolean act = cats.get(i).equals(selectedCategory);
+                RoseGoldTheme.drawCard(g, 16, cy, leftW - 22, 20, act ? 1f : 0f, act);
+                g.drawString(font, font.plainSubstrByWidth(cats.get(i), leftW - 34), 24, cy + 6, act ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
+            }
+            int rightX = leftW + 8, rightW = width - rightX - 16, ctrlW = 136, ctrlX = width - 44 - ctrlW;
             float scroll = anim.smooth("cfg_scroll", targetScroll, 14f);
-            g.enableScissor(14, 58, width - 14, height - 38);
-            List<ConfigEntryData> list = session.entries();
-            for (int i = 0; i < list.size(); i++) {
-                ConfigEntryData e = list.get(i);
-                int y = (int) (58 + i * 32 - scroll);
-                if (y + 28 < 58 || y > height - 38) continue;
-                boolean hovered = mouseY >= y && mouseY <= y + 28 && mouseX >= 16 && mouseX <= width - 16;
-                boolean mod = session.isModified(e);
-                RoseGoldTheme.drawCard(g, 16, y, width - 32, 28, anim.smooth("cfg_h_" + i, hovered ? 1f : 0f, 12f), mod);
-                String group = e.path().size() > 1 ? e.path().get(0) + " > " : "";
-                g.drawString(font, group + e.key(), 24, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
-                String valStr = String.valueOf(session.get(e.path()));
-                if (valStr.length() > 18) valStr = valStr.substring(0, 15) + "...";
-                RoseGoldTheme.drawCard(g, width - 168, y + 4, 124, 20, 0f, false);
-                g.drawCenteredString(font, valStr, width - 106, y + 10, RoseGoldTheme.ACCENT_ROSE);
+            g.enableScissor(rightX - 2, 56, width - 14, height - 38);
+            List<ConfigEntryData> vis = getVisible(s);
+            for (int i = 0; i < vis.size(); i++) {
+                ConfigEntryData e = vis.get(i); int y = (int) (56 + i * 32 - scroll);
+                if (y + 28 < 56 || y > height - 38) continue;
+                boolean hov = mouseY >= y && mouseY <= y + 28 && mouseX >= rightX && mouseX <= width - 16;
+                boolean mod = s.isModified(e);
+                RoseGoldTheme.drawCard(g, rightX, y, rightW, 28, anim.smooth("cfg_h_" + i, hov ? 1f : 0f, 12f), mod);
+                g.drawString(font, font.plainSubstrByWidth(e.key(), rightW - ctrlW - 44), rightX + 10, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
+                ConfigRowHelper.renderControl(g, font, anim, s, e, ctrlX, y, ctrlW);
                 RoseGoldTheme.drawCard(g, width - 38, y + 4, 20, 20, 0f, false);
                 g.drawCenteredString(font, "R", width - 28, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
+                if (hov && !e.comment().isEmpty()) tip = font.split(Component.literal(e.comment()), 240);
             }
             g.disableScissor();
         }
         super.render(g, mouseX, mouseY, partialTick);
+        if (tip != null) g.renderTooltip(font, tip, mouseX, mouseY);
     }
 
     @Override

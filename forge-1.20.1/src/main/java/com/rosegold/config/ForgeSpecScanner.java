@@ -42,7 +42,9 @@ public final class ForgeSpecScanner {
                 ForgeConfigSpec.ValueSpec vs = spec.getSpec().get(path);
                 if (vs != null) {
                     String comment = vs.getComment() != null ? vs.getComment() : "";
-                    out.add(new ConfigEntryData(List.copyOf(path), entry.getKey(), comment, (ForgeConfigSpec.ConfigValue<Object>) cv, vs));
+                    Double[] range = ConfigEntryData.extractRange(vs);
+                    out.add(new ConfigEntryData(List.copyOf(path), entry.getKey(), comment,
+                        (ForgeConfigSpec.ConfigValue<Object>) cv, vs, range[0], range[1]));
                 }
             }
         }
