@@ -177,11 +177,14 @@ public abstract class DialogueStageScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         anim.beginFrame(); parallax.updateCursor(mouseX, mouseY, width, height);
-        if (autoPlaying && finishedLineAtMs > 0L && (System.currentTimeMillis() - finishedLineAtMs) >= pauseBetweenLinesMs) {
+        if (autoPlaying && finishedLineAtMs > 0L) {
             List<DialogueLine> lines = getDialogueLines();
             int next = activeLineIndex + 1;
-            if (next < lines.size()) triggerLine(next, lines.get(next));
-            else { autoPlaying = false; init(); }
+            long waitMs = (next < lines.size()) ? pauseBetweenLinesMs : 120L;
+            if ((System.currentTimeMillis() - finishedLineAtMs) >= waitMs) {
+                if (next < lines.size()) triggerLine(next, lines.get(next));
+                else { autoPlaying = false; init(); }
+            }
         }
 
         ResourceLocation bg = getBackdropTexture();

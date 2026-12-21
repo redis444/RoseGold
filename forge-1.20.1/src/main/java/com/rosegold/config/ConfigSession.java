@@ -54,7 +54,7 @@ public final class ConfigSession {
     public void save() {
         for (ConfigEntryData e : entries) {
             Object val = draft.get(e.path());
-            if (val == null) continue;
+            if (val == null || Objects.equals(val, readLive(e))) continue;
             ((ForgeConfigSpec.ConfigValue) e.configValue()).set(val);
             if (modConfig.getConfigData() != null) {
                 modConfig.getConfigData().set(e.path(), val instanceof Enum<?> en ? en.name() : val);

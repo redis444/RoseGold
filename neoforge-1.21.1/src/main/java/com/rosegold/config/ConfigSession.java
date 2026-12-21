@@ -54,7 +54,7 @@ public final class ConfigSession {
     public void save() {
         for (ConfigEntryData e : entries) {
             Object val = draft.get(e.path());
-            if (val == null) continue;
+            if (val == null || Objects.equals(val, readLive(e))) continue;
             ((ModConfigSpec.ConfigValue) e.configValue()).set(val);
             if (modConfig.getLoadedConfig() != null) {
                 modConfig.getLoadedConfig().config().set(e.path(), val instanceof Enum<?> en ? en.name() : val);

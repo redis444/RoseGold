@@ -257,7 +257,7 @@ public final class RoseGoldConfigScreen extends Screen {
     }
 
     @Override
-    public void removed() { anim.clear(); super.removed(); }
+    public void removed() { anim.clear(); VoiceControlHelper.resetDraft(); super.removed(); }
 
     @Override
     public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }

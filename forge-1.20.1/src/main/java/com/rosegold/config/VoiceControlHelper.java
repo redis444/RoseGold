@@ -22,6 +22,7 @@ public final class VoiceControlHelper {
     private static float activeVolume = 0.85f;
     private static String draftCustomOgg = null;
 
+    public static void resetDraft() { draftCustomOgg = null; }
     private VoiceControlHelper() {}
 
     public static boolean isVoiceSelector(String modId, ConfigEntryData e) {
