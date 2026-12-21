@@ -22,7 +22,8 @@ public final class VoiceControlHelper {
     private static float activeVolume = 0.85f;
     private static String draftCustomOgg = null;
 
-    public static void resetDraft() { draftCustomOgg = null; }
+    public static void resetDraft() { draftCustomOgg = null; notesLeft = 0; cooldownUntilMs = 0L; }
+    public static boolean isPreviewBusy() { return notesLeft > 0 || System.currentTimeMillis() < cooldownUntilMs; }
     private VoiceControlHelper() {}
 
     public static boolean isVoiceSelector(String modId, ConfigEntryData e) {
@@ -112,8 +113,8 @@ public final class VoiceControlHelper {
 
     public static void playPreview(ConfigSession s, ConfigEntryData e) {
         long now = System.currentTimeMillis();
-        if (now < cooldownUntilMs) return;
-        cooldownUntilMs = now + 700L;
+        if (notesLeft > 0 || now < cooldownUntilMs) return;
+        cooldownUntilMs = now + 900L;
 
         String label = getDisplayLabel(s, e);
         activePitchFromConfig(s);

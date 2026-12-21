@@ -16,8 +16,9 @@ public final class ConfigRowHelper {
             int subW = cw - 44;
             RoseGoldTheme.drawCard(g, cx, y + 4, subW, 20, 0f, false);
             RoseGoldTheme.drawFittedCentered(g, font, VoiceControlHelper.getDisplayLabel(s, e), cx + subW / 2, y + 10, subW - 8, RoseGoldTheme.TEXT_PRIMARY);
-            RoseGoldTheme.drawCard(g, cx + subW + 2, y + 4, 20, 20, 0f, true);
-            g.drawCenteredString(font, ">", cx + subW + 12, y + 10, RoseGoldTheme.ACCENT_GOLD);
+            boolean busy = VoiceControlHelper.isPreviewBusy();
+            RoseGoldTheme.drawCard(g, cx + subW + 2, y + 4, 20, 20, 0f, !busy);
+            g.drawCenteredString(font, ">", cx + subW + 12, y + 10, busy ? RoseGoldTheme.TEXT_MUTED : RoseGoldTheme.ACCENT_GOLD);
             RoseGoldTheme.drawCard(g, cx + subW + 24, y + 4, 20, 20, 0f, false);
             g.drawCenteredString(font, "...", cx + subW + 34, y + 10, RoseGoldTheme.TEXT_PRIMARY);
             return;
