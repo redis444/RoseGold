@@ -153,18 +153,17 @@ public abstract class DialogueStageScreen extends Screen {
             default -> new int[]{width - bw - 14 - (int) (fw * 0.78f), by, bw, bh, 15};
         };
     }
-
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
-        if (btn == 0) {
-            List<DialogueLine> lines = getDialogueLines();
-            int startY = 80, centerW = Math.min(290, Math.max(150, (int) (width * 0.44f))), cx = width / 2 - centerW / 2;
-            for (int i = 0; i < lines.size(); i++) {
-                int y = startY + i * 24;
-                if (canCycleDialogueLine(i) && my >= y && my <= y + 20) {
-                    int dir = (mx >= cx - 18 && mx <= cx - 2) ? -1 : ((mx >= cx + centerW + 2 && mx <= cx + centerW + 18) ? 1 : 0);
-                    if (dir != 0) { stopPlayback(); onCycleDialogueLine(i, dir); List<DialogueLine> nl = getDialogueLines(); if (i < nl.size()) triggerLine(i, nl.get(i)); return true; }
-                }
+        if (super.mouseClicked(mx, my, btn)) return true;
+        if (btn == 0 && my < 176) {
+            for (int i = 0; i < participantCount; i++) {
+                int[] r = slotRect(i);
+                if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) { selectedSlot = i; return true; }
+            }
+        }
+        return false;
+    }
                 if (mx >= cx && mx <= cx + centerW && my >= y && my <= y + 20) { autoPlaying = false; triggerLine(i, lines.get(i)); return true; }
             }
             for (int slot = 0; slot < participantCount; slot++) {
