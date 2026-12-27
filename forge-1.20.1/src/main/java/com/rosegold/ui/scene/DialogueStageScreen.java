@@ -17,7 +17,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected final Screen parent;
     protected final AnimationEngine anim = new AnimationEngine();
     protected final ParallaxCanvas parallax = new ParallaxCanvas(anim);
-    protected int participantCount = 2;
+    protected int participantCount = 1;
     protected int selectedSlot = 0;
     protected int speakingSlot = 0;
     protected int activeLineIndex = -1;
@@ -180,7 +180,7 @@ public abstract class DialogueStageScreen extends Screen {
         if (super.mouseClicked(mx, my, btn)) return true;
         if (btn == 0) {
             List<DialogueLine> lines = getDialogueLines();
-            int startY = 80, centerW = Math.min(290, Math.max(150, (int) (width * 0.44f))), cx = width / 2 - centerW / 2;
+            int startY = 80, centerW = Math.min(350, Math.max(170, (int) (width * 0.52f))), cx = width / 2 - centerW / 2;
             for (int i = 0; i < lines.size(); i++) {
                 int y = startY + i * 24;
                 if (canCycleDialogueLine(i)) {
@@ -256,7 +256,7 @@ public abstract class DialogueStageScreen extends Screen {
         if (resetLineBtn != null) resetLineBtn.active = hasLine;
         if (delTopicBtn != null) delTopicBtn.active = canDeleteTopic();
 
-        int startY = 80, centerW = Math.min(290, Math.max(150, (int) (width * 0.44f))), cx = width / 2 - centerW / 2;
+        int startY = 80, centerW = Math.min(350, Math.max(170, (int) (width * 0.52f))), cx = width / 2 - centerW / 2;
         for (int i = 0; i < lines.size(); i++) {
             DialogueLine line = lines.get(i); int y = startY + i * 24;
             boolean hov = mouseX >= cx && mouseX <= cx + centerW && mouseY >= y && mouseY <= y + 20;
