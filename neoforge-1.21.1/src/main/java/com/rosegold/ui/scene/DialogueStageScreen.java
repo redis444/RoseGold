@@ -109,8 +109,8 @@ public abstract class DialogueStageScreen extends Screen {
         addRenderableWidget(editLineBtn);
         addRenderableWidget(resetLineBtn);
         if (canCreateTopic()) {
-            newTopicBtn = new RoseButton(anim, "new_topic", rowX + 144, 180, 80, 16, Component.literal(getTopicButtonLabel()), true, b -> { stopPlayback(); onCreateTopic(); });
-            delTopicBtn = new RoseButton(anim, "del_topic", rowX + 228, 180, 48, 16, Component.literal("Delete"), false, b -> { stopPlayback(); onDeleteTopic(); });
+            newTopicBtn = new RoseButton(anim, "new_topic", rowX + 144, 180, 80, 16, Component.literal(getTopicButtonLabel()), false, b -> { stopPlayback(); onCreateTopic(); });
+            delTopicBtn = new RoseButton(anim, "del_topic", rowX + 228, 180, 48, 16, Component.literal("Delete"), false, b -> { stopPlayback(); onDeleteTopic(); rebuildWidgets(); });
             addRenderableWidget(newTopicBtn);
             addRenderableWidget(delTopicBtn);
         }
@@ -185,7 +185,6 @@ public abstract class DialogueStageScreen extends Screen {
                 }
             }
         }
-        return super.mouseClicked(mx, my, btn);
     }
 
     private static boolean isDots(String s, int idx) {
