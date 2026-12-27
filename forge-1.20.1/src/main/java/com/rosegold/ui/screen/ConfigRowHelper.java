@@ -36,7 +36,8 @@ public final class ConfigRowHelper {
             RoseGoldTheme.drawCard(g, cx, y + 4, cw, 20, 0f, false);
             double norm = Math.max(0.0, Math.min(1.0, (num.doubleValue() - e.minVal()) / (e.maxVal() - e.minVal())));
             g.fill(cx + 2, y + 6, cx + 2 + (int) ((cw - 4) * norm), y + 22, 0x779E6B74);
-            String txt = (cur instanceof Integer) ? String.valueOf(num.intValue()) : String.format("%.2f", num.doubleValue());
+            boolean isInt = (e.getDefault() instanceof Integer) || (cur instanceof Integer);
+            String txt = isInt ? String.valueOf((int) Math.round(num.doubleValue())) : String.format("%.2f", num.doubleValue());
             g.drawCenteredString(font, txt, cx + cw / 2, y + 10, RoseGoldTheme.TEXT_PRIMARY);
         } else if (e.isHexColor()) {
             RoseGoldTheme.drawCard(g, cx, y + 4, cw, 20, 0f, false);

@@ -139,7 +139,8 @@ public final class RoseGoldConfigScreen extends Screen {
         if (e.minVal() == null || e.maxVal() == null) return;
         double raw = e.minVal() + Math.max(0.0, Math.min(1.0, (mx - cx) / (double) cw)) * (e.maxVal() - e.minVal());
         Object cur = s.get(e.path());
-        s.set(e.path(), (cur instanceof Integer) ? (int) Math.round(raw) : Math.round(raw * 100.0) / 100.0);
+        boolean isInt = (e.getDefault() instanceof Integer) || (cur instanceof Integer);
+        s.set(e.path(), isInt ? (int) Math.round(raw) : Math.round(raw * 100.0) / 100.0);
     }
 
     @Override
