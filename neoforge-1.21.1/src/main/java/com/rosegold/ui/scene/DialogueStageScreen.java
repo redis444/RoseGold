@@ -30,6 +30,8 @@ public abstract class DialogueStageScreen extends Screen {
     protected int pauseBetweenLinesMs = 950;
     private RoseButton editLineBtn;
     private RoseButton resetLineBtn;
+    private RoseButton voicePlayBtn;
+    private long voicePreviewCooldownUntil = 0L;
 
     protected DialogueStageScreen(Screen parent, Component title) { super(title); this.parent = parent; }
 
@@ -89,7 +91,7 @@ public abstract class DialogueStageScreen extends Screen {
                 }));
         }
 
-        int evW = Math.min(200, Math.max(115, width / 3)), evX = width / 2 - evW / 2;
+        int evW = Math.min(240, Math.max(130, (int) (width * 0.36f))), evX = width / 2 - evW / 2;
         addRenderableWidget(new RoseButton(anim, "ev_prev", evX - 20, 34, 18, 18, Component.literal("<"), false, b -> onCycleEvent(-1)));
         addRenderableWidget(new RoseButton(anim, "ev_next", evX + evW + 2, 34, 18, 18, Component.literal(">"), false, b -> onCycleEvent(1)));
         addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16,
@@ -103,7 +105,8 @@ public abstract class DialogueStageScreen extends Screen {
         int dx = width / 2 - dockW / 2, yVoice = height - 28, subW = dockW - 42;
         addRenderableWidget(new RoseButton(anim, "v_prev", dx, yVoice, 18, 18, Component.literal("<"), false, b -> onCycleVoice(selectedSlot, -1)));
         addRenderableWidget(new RoseButton(anim, "v_next", dx + subW - 18, yVoice, 18, 18, Component.literal(">"), false, b -> onCycleVoice(selectedSlot, 1)));
-        addRenderableWidget(new RoseButton(anim, "v_play", dx + subW + 2, yVoice, 18, 18, Component.literal(">"), true, b -> onPlayVoicePreview(selectedSlot)));
+        voicePlayBtn = new RoseButton(anim, "v_play", dx + subW + 2, yVoice, 18, 18, Component.literal(">"), true, b -> { long now = System.currentTimeMillis(); if (now >= voicePreviewCooldownUntil) { voicePreviewCooldownUntil = now + 900L; onPlayVoicePreview(selectedSlot); } });
+        addRenderableWidget(voicePlayBtn);
         addRenderableWidget(new RoseButton(anim, "v_dir", dx + subW + 22, yVoice, 20, 18, Component.literal("..."), false, b -> onOpenSoundsFolder()));
     }
     private void openLineEditor() { List<DialogueLine> lines = getDialogueLines(); if (activeLineIndex < 0 || activeLineIndex >= lines.size() || minecraft == null) return; stopPlayback(); int idx = activeLineIndex; minecraft.setScreen(new LineEditScreen(this, lines.get(idx).text(), u -> onEditDialogueLine(idx, u))); }
@@ -142,7 +145,7 @@ public abstract class DialogueStageScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int btn) {
         if (btn == 0) {
             List<DialogueLine> lines = getDialogueLines();
-            int startY = 80, centerW = Math.min(230, Math.max(130, width / 3)), cx = width / 2 - centerW / 2;
+            int startY = 80, centerW = Math.min(290, Math.max(150, (int) (width * 0.44f))), cx = width / 2 - centerW / 2;
             for (int i = 0; i < lines.size(); i++) {
                 int y = startY + i * 24;
                 if (canCycleDialogueLine(i) && my >= y && my <= y + 20) {
@@ -190,6 +193,7 @@ public abstract class DialogueStageScreen extends Screen {
         anim.beginFrame(); parallax.updateCursor(mouseX, mouseY, width, height);
         List<DialogueLine> lines = getDialogueLines();
         boolean hasLine = activeLineIndex >= 0 && activeLineIndex < lines.size();
+        if (voicePlayBtn != null) voicePlayBtn.active = System.currentTimeMillis() >= voicePreviewCooldownUntil;
         if (editLineBtn != null) editLineBtn.active = hasLine;
         if (resetLineBtn != null) resetLineBtn.active = hasLine;
         if (autoPlaying && finishedLineAtMs > 0L) {
@@ -226,11 +230,11 @@ public abstract class DialogueStageScreen extends Screen {
             }
         }
 
-        int evW = Math.min(200, Math.max(115, width / 3)), evX = width / 2 - evW / 2;
+        int evW = Math.min(240, Math.max(130, (int) (width * 0.36f))), evX = width / 2 - evW / 2;
         RoseGoldTheme.drawCard(g, evX, 34, evW, 18, 0f, true);
         RoseGoldTheme.drawFittedCentered(g, font, getEventLabel(), width / 2, 39, evW - 10, RoseGoldTheme.ACCENT_GOLD);
 
-        int startY = 80, centerW = Math.min(230, Math.max(130, width / 3)), cx = width / 2 - centerW / 2;
+        int startY = 80, centerW = Math.min(290, Math.max(150, (int) (width * 0.44f))), cx = width / 2 - centerW / 2;
         for (int i = 0; i < lines.size(); i++) {
             DialogueLine line = lines.get(i); int y = startY + i * 24;
             if (canCycleDialogueLine(i)) {
@@ -286,7 +290,7 @@ public abstract class DialogueStageScreen extends Screen {
     private static final class LineEditScreen extends Screen {
         private final Screen parent; private final String initialText; private final java.util.function.Consumer<String> onApply; private final AnimationEngine anim = new AnimationEngine(); private net.minecraft.client.gui.components.EditBox box;
         LineEditScreen(Screen p, String init, java.util.function.Consumer<String> onApply) { super(Component.literal("Edit Dialogue Line")); this.parent = p; this.initialText = init == null ? "" : init; this.onApply = onApply; }
-        @Override protected void init() { int w = Math.min(380, width - 40), x = (width - w) / 2, y = height / 2 - 14; box = new net.minecraft.client.gui.components.EditBox(font, x + 6, y + 6, w - 12, 12, Component.literal("Line")); box.setBordered(false); box.setTextColor(RoseGoldTheme.TEXT_PRIMARY); box.setMaxLength(256); box.setValue(initialText); addRenderableWidget(box); setInitialFocus(box); addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 90, 20, Component.literal("Apply"), true, b -> { String v = box.getValue().trim(); if (!v.isEmpty()) onApply.accept(v); onClose(); })); addRenderableWidget(new RoseButton(anim, "cancel", x + w - 80, y + 28, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose())); }
+        @Override protected void init() { int w = Math.min(380, width - 40), x = (width - w) / 2, y = height / 2 - 14; box = new net.minecraft.client.gui.components.EditBox(font, x + 6, y + 6, w - 12, 12, Component.literal("Line")); box.setBordered(false); box.setTextColor(RoseGoldTheme.TEXT_PRIMARY); box.setMaxLength(128); box.setValue(initialText); addRenderableWidget(box); setInitialFocus(box); addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 90, 20, Component.literal("Apply"), true, b -> { String v = box.getValue().trim(); if (!v.isEmpty()) onApply.accept(v); onClose(); })); addRenderableWidget(new RoseButton(anim, "cancel", x + w - 80, y + 28, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose())); }
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
         @Override public void render(GuiGraphics g, int mx, int my, float pt) { anim.beginFrame(); RoseGoldTheme.drawBackdrop(g, width, height, 0f, 0f); int w = Math.min(380, width - 40), x = (width - w) / 2, y = height / 2 - 14; g.drawString(font, title, x, height / 2 - 30, RoseGoldTheme.ACCENT_GOLD); RoseGoldTheme.drawCard(g, x, y, w, 20, box != null && box.isFocused() ? 1f : 0f, box != null && box.isFocused()); super.render(g, mx, my, pt); }
         @Override public void removed() { anim.clear(); super.removed(); }
