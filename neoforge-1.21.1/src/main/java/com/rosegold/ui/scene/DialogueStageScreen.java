@@ -193,7 +193,8 @@ public abstract class DialogueStageScreen extends Screen {
         anim.beginFrame(); parallax.updateCursor(mouseX, mouseY, width, height);
         List<DialogueLine> lines = getDialogueLines();
         boolean hasLine = activeLineIndex >= 0 && activeLineIndex < lines.size();
-        if (voicePlayBtn != null) voicePlayBtn.active = System.currentTimeMillis() >= voicePreviewCooldownUntil;
+        boolean isLineSpeaking = autoPlaying || (hasLine && lastStepMs > 0L && finishedLineAtMs == 0L);
+        if (voicePlayBtn != null) voicePlayBtn.active = !isLineSpeaking && System.currentTimeMillis() >= voicePreviewCooldownUntil;
         if (editLineBtn != null) editLineBtn.active = hasLine;
         if (resetLineBtn != null) resetLineBtn.active = hasLine;
         if (autoPlaying && finishedLineAtMs > 0L) {
