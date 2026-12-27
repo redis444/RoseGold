@@ -24,6 +24,7 @@ public final class ConfigSession {
                 for (Object c : en.getDeclaringClass().getEnumConstants())
                     if (c.toString().equalsIgnoreCase(str)) return c;
             }
+            if (raw instanceof Number n && e.getDefault() instanceof Integer) return (int) Math.round(n.doubleValue());
             if (raw != null) return raw;
         }
         return e.configValue().get();

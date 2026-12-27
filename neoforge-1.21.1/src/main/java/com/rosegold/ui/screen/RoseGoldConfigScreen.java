@@ -81,7 +81,7 @@ public final class RoseGoldConfigScreen extends Screen {
         searchBox.setResponder(q -> { targetScroll = 0f; rebuildCache(); });
         addRenderableWidget(searchBox);
         saveBtn = new RoseButton(anim, "save", 16, height - 30, 96, 20, Component.translatable("rosegold.config.save"), true, b -> {
-            if (!sessions.isEmpty()) { sessions.get(activeTab).save(); VoiceControlHelper.notifyDialoguesSync(); }
+            if (!sessions.isEmpty()) { sessions.get(activeTab).save(); VoiceControlHelper.notifyDialoguesSync(); try { Class.forName("com.dialogues.config.PhraseManager").getMethod("commitDraft").invoke(null); } catch (Throwable ignored) {} }
         });
         addRenderableWidget(saveBtn);
         addRenderableWidget(new RoseButton(anim, "reset", 118, height - 30, 96, 20, Component.translatable("rosegold.config.reset_all"), false, b -> { if (!sessions.isEmpty()) sessions.get(activeTab).resetAll(); }));
@@ -217,7 +217,7 @@ public final class RoseGoldConfigScreen extends Screen {
         g.drawString(font, modTitle + " // Config", 16, 14, RoseGoldTheme.ACCENT_GOLD);
         List<FormattedCharSequence> tip = null;
         if (!sessions.isEmpty()) {
-            ConfigSession s = sessions.get(activeTab); saveBtn.active = s.isDirty();
+            ConfigSession s = sessions.get(activeTab); boolean dirtyPhrases = false; try { dirtyPhrases = Boolean.TRUE.equals(Class.forName("com.dialogues.config.PhraseManager").getMethod("hasDirtyDraft").invoke(null)); } catch (Throwable ignored) {} saveBtn.active = s.isDirty() || dirtyPhrases;
             String modId = s.modConfig().getModId();
             int leftW = Math.max(145, (int) (width * 0.26f));
             RoseGoldTheme.drawCard(g, 16, 56, leftW - 22, 18, searchBox != null && searchBox.isFocused() ? 1f : 0f, searchBox != null && searchBox.isFocused());
@@ -263,5 +263,5 @@ public final class RoseGoldConfigScreen extends Screen {
     public void removed() { anim.clear(); VoiceControlHelper.resetDraft(); super.removed(); }
 
     @Override
-    public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+    public void onClose() { try { Class.forName("com.dialogues.config.PhraseManager").getMethod("discardDraft").invoke(null); } catch (Throwable ignored) {} if (minecraft != null) minecraft.setScreen(parent); }
 }

@@ -30,7 +30,6 @@ public abstract class DialogueStageScreen extends Screen {
     protected int pauseBetweenLinesMs = 950;
     private RoseButton editLineBtn;
     private RoseButton resetLineBtn;
-    private RoseButton saveLinesBtn;
     private RoseButton voicePlayBtn;
     private long voicePreviewCooldownUntil = 0L;
 
@@ -52,9 +51,6 @@ public abstract class DialogueStageScreen extends Screen {
     protected void onOpenSoundsFolder() {}
     protected void onEditDialogueLine(int lineIndex, String newText) {}
     protected void onResetDialogueLine(int lineIndex) {}
-    protected boolean hasDirtyDialogueLines() { return false; }
-    protected void onSaveDialogueLines() {}
-    protected void onDiscardDialogueLines() {}
 
     protected void triggerLine(int index, DialogueLine line) {
         this.activeLineIndex = index;
@@ -101,12 +97,10 @@ public abstract class DialogueStageScreen extends Screen {
         addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16,
             Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
 
-        editLineBtn = new RoseButton(anim, "edit_line", width / 2 - 102, 180, 86, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
-        resetLineBtn = new RoseButton(anim, "reset_line", width / 2 - 12, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
-        saveLinesBtn = new RoseButton(anim, "save_lines", width / 2 + 44, 180, 58, 16, Component.translatable("rosegold.config.save"), true, b -> { stopPlayback(); onSaveDialogueLines(); });
+        editLineBtn = new RoseButton(anim, "edit_line", width / 2 - 74, 180, 92, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
+        resetLineBtn = new RoseButton(anim, "reset_line", width / 2 + 22, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
         addRenderableWidget(editLineBtn);
         addRenderableWidget(resetLineBtn);
-        addRenderableWidget(saveLinesBtn);
         int dockW = Math.min(220, Math.max(160, width / 3));
         int dx = width / 2 - dockW / 2, yVoice = height - 28, subW = dockW - 42;
         addRenderableWidget(new RoseButton(anim, "v_prev", dx, yVoice, 18, 18, Component.literal("<"), false, b -> onCycleVoice(selectedSlot, -1)));
@@ -199,7 +193,6 @@ public abstract class DialogueStageScreen extends Screen {
         if (voicePlayBtn != null) voicePlayBtn.active = System.currentTimeMillis() >= voicePreviewCooldownUntil;
         if (editLineBtn != null) editLineBtn.active = hasLine;
         if (resetLineBtn != null) resetLineBtn.active = hasLine;
-        if (saveLinesBtn != null) saveLinesBtn.active = hasDirtyDialogueLines();
         if (autoPlaying && finishedLineAtMs > 0L) {
             int next = activeLineIndex + 1;
             long waitMs = (next < lines.size()) ? pauseBetweenLinesMs : 120L;
@@ -289,7 +282,7 @@ public abstract class DialogueStageScreen extends Screen {
     public void removed() { anim.clear(); super.removed(); }
 
     @Override
-    public void onClose() { onDiscardDialogueLines(); if (minecraft != null) minecraft.setScreen(parent); }
+    public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 
     private static final class LineEditScreen extends Screen {
         private final Screen parent; private final String initialText; private final java.util.function.Consumer<String> onApply; private final AnimationEngine anim = new AnimationEngine(); private net.minecraft.client.gui.components.EditBox box;
