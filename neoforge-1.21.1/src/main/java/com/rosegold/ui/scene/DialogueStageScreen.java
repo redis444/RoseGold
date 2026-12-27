@@ -30,6 +30,8 @@ public abstract class DialogueStageScreen extends Screen {
     protected int pauseBetweenLinesMs = 950;
     private RoseButton editLineBtn;
     private RoseButton resetLineBtn;
+    private RoseButton newTopicBtn;
+    private RoseButton delTopicBtn;
     private RoseButton voicePlayBtn;
     private long voicePreviewCooldownUntil = 0L;
 
@@ -51,6 +53,12 @@ public abstract class DialogueStageScreen extends Screen {
     protected void onOpenSoundsFolder() {}
     protected void onEditDialogueLine(int lineIndex, String newText) {}
     protected void onResetDialogueLine(int lineIndex) {}
+    protected boolean canCreateTopic() { return false; }
+    protected boolean canDeleteTopic() { return false; }
+    protected void onCreateTopic() {}
+    protected void onDeleteTopic() {}
+    protected boolean hasCustomReactionsButton() { return false; }
+    protected void onOpenCustomReactions() {}
 
     protected void triggerLine(int index, DialogueLine line) {
         this.activeLineIndex = index;
@@ -94,13 +102,24 @@ public abstract class DialogueStageScreen extends Screen {
         int evW = Math.min(240, Math.max(130, (int) (width * 0.36f))), evX = width / 2 - evW / 2;
         addRenderableWidget(new RoseButton(anim, "ev_prev", evX - 20, 34, 18, 18, Component.literal("<"), false, b -> onCycleEvent(-1)));
         addRenderableWidget(new RoseButton(anim, "ev_next", evX + evW + 2, 34, 18, 18, Component.literal(">"), false, b -> onCycleEvent(1)));
-        addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16,
-            Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
+        if (hasCustomReactionsButton()) {
+            addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 86, 56, 82, 16, Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
+            addRenderableWidget(new RoseButton(anim, "custom_ids", width / 2 + 4, 56, 82, 16, Component.literal("Custom IDs"), false, b -> { stopPlayback(); onOpenCustomReactions(); }));
+        } else {
+            addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16, Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
+        }
 
-        editLineBtn = new RoseButton(anim, "edit_line", width / 2 - 74, 180, 92, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
-        resetLineBtn = new RoseButton(anim, "reset_line", width / 2 + 22, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
+        int rowX = canCreateTopic() ? (width / 2 - 126) : (width / 2 - 74);
+        editLineBtn = new RoseButton(anim, "edit_line", rowX, 180, 88, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
+        resetLineBtn = new RoseButton(anim, "reset_line", rowX + 92, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
         addRenderableWidget(editLineBtn);
         addRenderableWidget(resetLineBtn);
+        if (canCreateTopic()) {
+            newTopicBtn = new RoseButton(anim, "new_topic", rowX + 148, 180, 54, 16, Component.literal("+ New"), true, b -> { stopPlayback(); onCreateTopic(); });
+            delTopicBtn = new RoseButton(anim, "del_topic", rowX + 206, 180, 48, 16, Component.literal("Delete"), false, b -> { stopPlayback(); onDeleteTopic(); });
+            addRenderableWidget(newTopicBtn);
+            addRenderableWidget(delTopicBtn);
+        }
         int dockW = Math.min(220, Math.max(160, width / 3));
         int dx = width / 2 - dockW / 2, yVoice = height - 28, subW = dockW - 42;
         addRenderableWidget(new RoseButton(anim, "v_prev", dx, yVoice, 18, 18, Component.literal("<"), false, b -> onCycleVoice(selectedSlot, -1)));
@@ -197,6 +216,7 @@ public abstract class DialogueStageScreen extends Screen {
         if (voicePlayBtn != null) voicePlayBtn.active = !isLineSpeaking && System.currentTimeMillis() >= voicePreviewCooldownUntil;
         if (editLineBtn != null) editLineBtn.active = hasLine;
         if (resetLineBtn != null) resetLineBtn.active = hasLine;
+        if (delTopicBtn != null) delTopicBtn.active = canDeleteTopic();
         if (autoPlaying && finishedLineAtMs > 0L) {
             int next = activeLineIndex + 1;
             long waitMs = (next < lines.size()) ? pauseBetweenLinesMs : 120L;
