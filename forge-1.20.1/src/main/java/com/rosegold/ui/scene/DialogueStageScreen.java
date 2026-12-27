@@ -57,8 +57,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected boolean canDeleteTopic() { return false; }
     protected void onCreateTopic() {}
     protected void onDeleteTopic() {}
-    protected boolean hasCustomReactionsButton() { return false; }
-    protected void onOpenCustomReactions() {}
+    protected String getTopicButtonLabel() { return "New Banter"; }
 
     protected void triggerLine(int index, DialogueLine line) {
         this.activeLineIndex = index;
@@ -102,21 +101,16 @@ public abstract class DialogueStageScreen extends Screen {
         int evW = Math.min(240, Math.max(130, (int) (width * 0.36f))), evX = width / 2 - evW / 2;
         addRenderableWidget(new RoseButton(anim, "ev_prev", evX - 20, 34, 18, 18, Component.literal("<"), false, b -> onCycleEvent(-1)));
         addRenderableWidget(new RoseButton(anim, "ev_next", evX + evW + 2, 34, 18, 18, Component.literal(">"), false, b -> onCycleEvent(1)));
-        if (hasCustomReactionsButton()) {
-            addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 86, 56, 82, 16, Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
-            addRenderableWidget(new RoseButton(anim, "custom_ids", width / 2 + 4, 56, 82, 16, Component.literal("Custom IDs"), false, b -> { stopPlayback(); onOpenCustomReactions(); }));
-        } else {
-            addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16, Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
-        }
+        addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16, Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
 
-        int rowX = canCreateTopic() ? (width / 2 - 126) : (width / 2 - 74);
-        editLineBtn = new RoseButton(anim, "edit_line", rowX, 180, 88, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
-        resetLineBtn = new RoseButton(anim, "reset_line", rowX + 92, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
+        int rowX = canCreateTopic() ? (width / 2 - 138) : (width / 2 - 74);
+        editLineBtn = new RoseButton(anim, "edit_line", rowX, 180, 84, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
+        resetLineBtn = new RoseButton(anim, "reset_line", rowX + 88, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
         addRenderableWidget(editLineBtn);
         addRenderableWidget(resetLineBtn);
         if (canCreateTopic()) {
-            newTopicBtn = new RoseButton(anim, "new_topic", rowX + 148, 180, 54, 16, Component.literal("+ New"), true, b -> { stopPlayback(); onCreateTopic(); });
-            delTopicBtn = new RoseButton(anim, "del_topic", rowX + 206, 180, 48, 16, Component.literal("Delete"), false, b -> { stopPlayback(); onDeleteTopic(); });
+            newTopicBtn = new RoseButton(anim, "new_topic", rowX + 144, 180, 80, 16, Component.literal(getTopicButtonLabel()), true, b -> { stopPlayback(); onCreateTopic(); });
+            delTopicBtn = new RoseButton(anim, "del_topic", rowX + 228, 180, 48, 16, Component.literal("Delete"), false, b -> { stopPlayback(); onDeleteTopic(); });
             addRenderableWidget(newTopicBtn);
             addRenderableWidget(delTopicBtn);
         }
