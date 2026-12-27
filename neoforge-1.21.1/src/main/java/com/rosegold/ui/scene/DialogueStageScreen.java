@@ -12,7 +12,9 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 public abstract class DialogueStageScreen extends Screen {
-    public record DialogueLine(int participantIndex, String text, int color) {}
+    public record DialogueLine(int participantIndex, String text, int color, String badge) {
+        public DialogueLine(int participantIndex, String text, int color) { this(participantIndex, text, color, null); }
+    }
 
     protected final Screen parent;
     protected final AnimationEngine anim = new AnimationEngine();
@@ -54,10 +56,11 @@ public abstract class DialogueStageScreen extends Screen {
     protected boolean canCycleDialogueLine(int lineIndex) { return false; }
     protected void onCycleDialogueLine(int lineIndex, int dir) {}
     protected void onEditDialogueLine(int lineIndex, String newText) {}
+    protected boolean canResetDialogueLine(int lineIndex) { return false; }
     protected void onResetDialogueLine(int lineIndex) {}
     protected boolean canCreateTopic() { return false; }
     protected boolean canDeleteTopic() { return false; }
-    protected String getTopicButtonLabel() { return "New Banter"; }
+    protected String getTopicButtonLabel() { return "Add Banter"; }
     protected void onCreateTopic() {}
     protected void onDeleteTopic() {}
 
@@ -108,7 +111,7 @@ public abstract class DialogueStageScreen extends Screen {
 
         int rowX = canCreateTopic() ? (width / 2 - 138) : (width / 2 - 74);
         editLineBtn = new RoseButton(anim, "edit_line", rowX, 180, 84, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
-        resetLineBtn = new RoseButton(anim, "reset_line", rowX + 88, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
+        resetLineBtn = new RoseButton(anim, "reset_line", rowX + 88, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0 && canResetDialogueLine(activeLineIndex)) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
         addRenderableWidget(editLineBtn);
         addRenderableWidget(resetLineBtn);
         if (canCreateTopic()) {
@@ -135,21 +138,11 @@ public abstract class DialogueStageScreen extends Screen {
         minecraft.setScreen(new LineEditScreen(this, lines.get(idx).text(), txt -> onEditDialogueLine(idx, txt)));
     }
 
-    private void stopPlayback() {
-        autoPlaying = false;
-        lastStepMs = 0L;
-        finishedLineAtMs = 0L;
-        charProgress = 0.0;
-    }
+    private void stopPlayback() { autoPlaying = false; lastStepMs = 0L; finishedLineAtMs = 0L; charProgress = 0.0; }
 
     private void toggleAutoPlay() {
-        if (autoPlaying) { stopPlayback(); }
-        else {
-            autoPlaying = true;
-            List<DialogueLine> lines = getDialogueLines();
-            if (!lines.isEmpty()) triggerLine(0, lines.get(0));
-            else autoPlaying = false;
-        }
+        if (autoPlaying) stopPlayback();
+        else { autoPlaying = true; List<DialogueLine> lines = getDialogueLines(); if (!lines.isEmpty()) triggerLine(0, lines.get(0)); else autoPlaying = false; }
         init();
     }
 
@@ -180,9 +173,9 @@ public abstract class DialogueStageScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
         if (super.mouseClicked(mx, my, btn)) return true;
-        if (btn == 0) {
+        if (btn == 0 && my >= 74 && my <= height - 34) {
             List<DialogueLine> lines = getDialogueLines();
-            int startY = 80, centerW = Math.min(350, Math.max(170, (int) (width * 0.52f))), cx = width / 2 - centerW / 2;
+            int startY = 82, centerW = Math.min(350, Math.max(170, (int) (width * 0.52f))), cx = width / 2 - centerW / 2;
             for (int i = 0; i < lines.size(); i++) {
                 int y = startY + i * 24;
                 if (canCycleDialogueLine(i)) {
@@ -194,13 +187,8 @@ public abstract class DialogueStageScreen extends Screen {
             for (int slot = 0; slot < participantCount; slot++) {
                 int[] r = getSlotRect(slot);
                 if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) {
-                    boolean wasAuto = autoPlaying;
-                    stopPlayback();
-                    selectedSlot = slot;
-                    speakingSlot = slot;
-                    for (int i = 0; i < lines.size(); i++) {
-                        if (lines.get(i).participantIndex() == slot) { triggerLine(i, lines.get(i)); break; }
-                    }
+                    boolean wasAuto = autoPlaying; stopPlayback(); selectedSlot = slot; speakingSlot = slot;
+                    for (int i = 0; i < lines.size(); i++) { if (lines.get(i).participantIndex() == slot) { triggerLine(i, lines.get(i)); break; } }
                     if (wasAuto) init();
                     return true;
                 }
@@ -255,10 +243,10 @@ public abstract class DialogueStageScreen extends Screen {
         boolean isLineSpeaking = autoPlaying || (hasLine && lastStepMs > 0L && finishedLineAtMs == 0L);
         if (voicePlayBtn != null) voicePlayBtn.active = !isLineSpeaking && System.currentTimeMillis() >= voicePreviewCooldownUntil;
         if (editLineBtn != null) editLineBtn.active = hasLine;
-        if (resetLineBtn != null) resetLineBtn.active = hasLine;
+        if (resetLineBtn != null) resetLineBtn.active = hasLine && canResetDialogueLine(activeLineIndex);
         if (delTopicBtn != null) delTopicBtn.active = canDeleteTopic();
 
-        int startY = 80, centerW = Math.min(350, Math.max(170, (int) (width * 0.52f))), cx = width / 2 - centerW / 2;
+        int startY = 82, centerW = Math.min(350, Math.max(170, (int) (width * 0.52f))), cx = width / 2 - centerW / 2;
         for (int i = 0; i < lines.size(); i++) {
             DialogueLine line = lines.get(i); int y = startY + i * 24;
             boolean hov = mouseX >= cx && mouseX <= cx + centerW && mouseY >= y && mouseY <= y + 20;
@@ -272,6 +260,9 @@ public abstract class DialogueStageScreen extends Screen {
                 g.drawCenteredString(font, ">", cx + centerW + 10, y + 6, hn ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
             }
             RoseGoldTheme.drawCard(g, cx, y, centerW, 20, anim.smooth("dl_" + i, (hov || act) ? 1f : 0f, 12f), act);
+            if (line.badge() != null && !line.badge().isEmpty()) {
+                RoseGoldTheme.drawFittedCentered(g, font, line.badge(), cx + centerW / 2, y - 8, centerW - 16, RoseGoldTheme.ACCENT_ROSE);
+            }
             String full = line.text(), shown = full;
             if (act && lastStepMs > 0L && !full.isEmpty()) {
                 long now = System.currentTimeMillis();
@@ -305,59 +296,29 @@ public abstract class DialogueStageScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    @Override
-    public void removed() { anim.clear(); super.removed(); }
-
-    @Override
-    public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+    @Override public void removed() { anim.clear(); super.removed(); }
+    @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 
     private static final class LineEditScreen extends Screen {
-        private final Screen parent;
-        private final String initial;
-        private final java.util.function.Consumer<String> onSave;
-        private final AnimationEngine anim = new AnimationEngine();
-        private EditBox box;
-
-        LineEditScreen(Screen parent, String initial, java.util.function.Consumer<String> onSave) {
-            super(Component.literal("Edit Dialogue Line"));
-            this.parent = parent;
-            this.initial = initial;
-            this.onSave = onSave;
-        }
-
-        @Override
-        protected void init() {
+        private final Screen parent; private final String initial; private final java.util.function.Consumer<String> onSave;
+        private final AnimationEngine anim = new AnimationEngine(); private EditBox box;
+        LineEditScreen(Screen parent, String initial, java.util.function.Consumer<String> onSave) { super(Component.literal("Edit Dialogue Line")); this.parent = parent; this.initial = initial; this.onSave = onSave; }
+        @Override protected void init() {
             int w = Math.min(360, width - 36), x = (width - w) / 2, y = height / 2 - 22;
-            box = new EditBox(font, x + 6, y + 6, w - 12, 12, Component.literal("Line"));
-            box.setBordered(false);
-            box.setTextColor(RoseGoldTheme.TEXT_PRIMARY);
-            box.setMaxLength(128);
-            box.setValue(initial);
-            addRenderableWidget(box);
-            setInitialFocus(box);
-            addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 96, 20, Component.literal("Apply"), true, b -> {
-                String val = box.getValue().trim();
-                if (!val.isEmpty()) onSave.accept(val);
-                onClose();
-            }));
+            box = new EditBox(font, x + 6, y + 6, w - 12, 12, Component.literal("Line")); box.setBordered(false); box.setTextColor(RoseGoldTheme.TEXT_PRIMARY); box.setMaxLength(128); box.setValue(initial); addRenderableWidget(box); setInitialFocus(box);
+            addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 96, 20, Component.literal("Apply"), true, b -> { String val = box.getValue().trim(); if (!val.isEmpty()) onSave.accept(val); onClose(); }));
             addRenderableWidget(new RoseButton(anim, "cancel", x + w - 80, y + 28, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose()));
         }
 
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
-        @Override
-        public void render(GuiGraphics g, int mx, int my, float pt) {
-            anim.beginFrame();
-            RoseGoldTheme.drawBackdrop(g, width, height, 0f, 0f);
+        @Override public void render(GuiGraphics g, int mx, int my, float pt) {
+            anim.beginFrame(); RoseGoldTheme.drawBackdrop(g, width, height, 0f, 0f);
             int w = Math.min(360, width - 36), x = (width - w) / 2, y = height / 2 - 22;
             g.drawString(font, title, x, y - 16, RoseGoldTheme.ACCENT_GOLD);
             RoseGoldTheme.drawCard(g, x, y, w, 20, box != null && box.isFocused() ? 1f : 0f, box != null && box.isFocused());
             super.render(g, mx, my, pt);
         }
-
-        @Override
-        public void removed() { anim.clear(); super.removed(); }
-
-        @Override
-        public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+        @Override public void removed() { anim.clear(); super.removed(); }
+        @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
     }
 }
