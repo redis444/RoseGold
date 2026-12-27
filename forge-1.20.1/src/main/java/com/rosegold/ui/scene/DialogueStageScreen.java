@@ -159,8 +159,7 @@ public abstract class DialogueStageScreen extends Screen {
         for (int i = 0; i < participantCount; i++) {
             int[] r = slotRect(i);
             boolean sel = (i == selectedSlot);
-            float h = anim.smooth("slot_" + i, (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) ? 1f : 0f, 12f);
-            RoseGoldTheme.drawCard(g, r[0], r[1], r[2], r[3], h, sel);
+
             ResourceLocation tex = getCharacterTexture(i);
             if (tex != null) g.blit(tex, r[0] + 4, r[1] + 4, 0f, 0f, r[2] - 8, r[3] - 8, r[2] - 8, r[3] - 8);
             g.drawCenteredString(font, "P" + (i + 1), r[0] + r[2] / 2, r[1] + r[3] + 3, sel ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
