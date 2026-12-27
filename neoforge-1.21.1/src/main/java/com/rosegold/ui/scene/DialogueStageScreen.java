@@ -1,33 +1,32 @@
 package com.rosegold.ui.scene;
 
 import com.rosegold.ui.anim.AnimationEngine;
-import com.rosegold.ui.render.ParallaxCanvas;
 import com.rosegold.ui.theme.RoseGoldTheme;
 import com.rosegold.ui.widget.RoseButton;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 public abstract class DialogueStageScreen extends Screen {
-    public record DialogueLine(int participantIndex, String text, int color) {}
+    public record DialogueLine(int speakerSlot, String text, int color) {}
 
     protected final Screen parent;
     protected final AnimationEngine anim = new AnimationEngine();
-    protected final ParallaxCanvas parallax = new ParallaxCanvas(anim);
-    protected int participantCount = 1;
+    protected int participantCount = 2;
     protected int selectedSlot = 0;
-    protected int speakingSlot = 0;
     protected int activeLineIndex = -1;
-    private boolean autoPlaying = false;
-    private long lastStepMs = 0L;
-    private double charProgress = 0.0;
-    private long finishedLineAtMs = 0L;
-    private int lastSoundedChar = 0;
-    protected int typingMsPerChar = 45;
+    protected int typingMsPerChar = 50;
     protected int soundEveryNChars = 2;
-    protected int pauseBetweenLinesMs = 950;
+
+    protected double charProgress = 0.0;
+    protected long lastStepMs = 0L;
+    protected long finishedLineAtMs = 0L;
+    protected boolean autoPlaying = false;
+    private int lastSpokenCharCount = 0;
+
     private RoseButton editLineBtn;
     private RoseButton resetLineBtn;
     private RoseButton newTopicBtn;
@@ -35,72 +34,80 @@ public abstract class DialogueStageScreen extends Screen {
     private RoseButton voicePlayBtn;
     private long voicePreviewCooldownUntil = 0L;
 
-    protected DialogueStageScreen(Screen parent, Component title) { super(title); this.parent = parent; }
+    private final List<int[]> lineHitboxes = new ArrayList<>();
+    private final List<int[]> prevArrowHitboxes = new ArrayList<>();
+    private final List<int[]> nextArrowHitboxes = new ArrayList<>();
 
-    protected ResourceLocation getBackdropTexture() { return null; }
-    protected abstract ResourceLocation getCharacterTexture(int slotIndex);
+    protected DialogueStageScreen(Screen parent, Component title) {
+        super(title);
+        this.parent = parent;
+    }
+
+    protected abstract ResourceLocation getBackdropTexture();
+    protected abstract ResourceLocation getCharacterTexture(int slot);
+    protected abstract String getEventLabel();
+    protected abstract String getVoiceLabel(int slot);
     protected abstract List<DialogueLine> getDialogueLines();
 
-    protected String getEventLabel() { return "Event"; }
-    protected String getVoiceLabel(int slotIndex) { return "AUTO"; }
-
+    protected void onCycleEvent(int dir) { stopPlayback(); activeLineIndex = -1; }
+    protected void onCycleVoice(int slot, int dir) {}
+    protected void onPlayVoicePreview(int slot) {}
+    protected void onPlayTypingSound(int slot) {}
+    protected void onOpenSoundsFolder() {}
     protected boolean canCycleDialogueLine(int lineIndex) { return false; }
     protected void onCycleDialogueLine(int lineIndex, int dir) {}
-    protected void onCycleEvent(int dir) { boolean wasPlaying = autoPlaying; activeLineIndex = -1; speakingSlot = 0; autoPlaying = false; lastStepMs = 0L; finishedLineAtMs = 0L; if (wasPlaying) init(); }
-    protected void onCycleVoice(int slotIndex, int dir) {}
-    protected void onPlayVoicePreview(int slotIndex) {}
-    protected void onPlayTypingSound(int slotIndex) { onPlayVoicePreview(slotIndex); }
-    protected void onOpenSoundsFolder() {}
     protected void onEditDialogueLine(int lineIndex, String newText) {}
     protected void onResetDialogueLine(int lineIndex) {}
     protected boolean canCreateTopic() { return false; }
     protected boolean canDeleteTopic() { return false; }
+    protected String getTopicButtonLabel() { return "New Banter"; }
     protected void onCreateTopic() {}
     protected void onDeleteTopic() {}
-    protected String getTopicButtonLabel() { return "New Banter"; }
 
-    protected void triggerLine(int index, DialogueLine line) {
-        this.activeLineIndex = index;
-        int slot = Math.max(0, Math.min(participantCount - 1, line.participantIndex()));
-        this.speakingSlot = slot;
-        this.selectedSlot = slot;
-        this.lastStepMs = System.currentTimeMillis();
-        this.charProgress = 1.0;
-        this.finishedLineAtMs = 0L;
-        this.lastSoundedChar = 1;
-        onPlayTypingSound(slot);
+    protected void toggleAutoPlay() {
+        if (autoPlaying) { stopPlayback(); return; }
+        List<DialogueLine> lines = getDialogueLines();
+        if (lines.isEmpty()) return;
+        autoPlaying = true;
+        startLine(0);
+    }
+
+    protected void startLine(int index) {
+        List<DialogueLine> lines = getDialogueLines();
+        if (index < 0 || index >= lines.size()) { stopPlayback(); return; }
+        activeLineIndex = index;
+        selectedSlot = Math.max(0, Math.min(participantCount - 1, lines.get(index).speakerSlot()));
+        charProgress = 0.0;
+        lastSpokenCharCount = 0;
+        lastStepMs = System.currentTimeMillis();
+        finishedLineAtMs = 0L;
+    }
+
+    protected void stopPlayback() {
+        autoPlaying = false;
+        lastStepMs = 0L;
+        finishedLineAtMs = 0L;
+        charProgress = 0.0;
+        lastSpokenCharCount = 0;
     }
 
     @Override
     protected void init() {
-        clearWidgets();
-        int topY = 12, rightX = width - 14;
-        addRenderableWidget(new RoseButton(anim, "back", rightX - 58, topY, 58, 18,
-            Component.translatable("rosegold.config.back"), false, b -> onClose()));
-        rightX -= 62;
-
-        if (participantCount > 1) {
-            addRenderableWidget(new RoseButton(anim, "rem_p", rightX - 20, topY, 20, 18, Component.literal("-"), false, b -> {
-                participantCount--;
+        anim.clear();
+        int topY = 12;
+        addRenderableWidget(new RoseButton(anim, "back", width - 78, topY, 64, 18, Component.translatable("rosegold.config.back"), false, b -> onClose()));
+        addRenderableWidget(new RoseButton(anim, "count", width - 104, topY, 22, 18,
+            Component.literal(participantCount == 1 ? "-" : String.valueOf(participantCount)), false, b -> {
+                participantCount = (participantCount % 4) + 1;
                 if (selectedSlot >= participantCount) selectedSlot = participantCount - 1;
-                if (speakingSlot >= participantCount) speakingSlot = 0;
                 stopPlayback(); activeLineIndex = -1;
-                init();
+                b.setMessage(Component.literal(participantCount == 1 ? "-" : String.valueOf(participantCount)));
+                rebuildWidgets();
             }));
-            rightX -= 24;
-        }
-        if (participantCount < 4) {
-            addRenderableWidget(new RoseButton(anim, "add_p", rightX - 68, topY, 68, 18,
-                Component.literal("+ Add P" + (participantCount + 1)), true, b -> {
-                    participantCount++;
-                    selectedSlot = participantCount - 1; stopPlayback(); activeLineIndex = -1;
-                    init();
-                }));
-        }
 
         int evW = Math.min(240, Math.max(130, (int) (width * 0.36f))), evX = width / 2 - evW / 2;
-        addRenderableWidget(new RoseButton(anim, "ev_prev", evX - 20, 34, 18, 18, Component.literal("<"), false, b -> onCycleEvent(-1)));
-        addRenderableWidget(new RoseButton(anim, "ev_next", evX + evW + 2, 34, 18, 18, Component.literal(">"), false, b -> onCycleEvent(1)));
+        addRenderableWidget(new RoseButton(anim, "ev_prev", evX - 22, 34, 18, 18, Component.literal("<"), false, b -> onCycleEvent(-1)));
+        addRenderableWidget(new RoseButton(anim, "ev_next", evX + evW + 4, 34, 18, 18, Component.literal(">"), false, b -> onCycleEvent(1)));
         addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16, Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
 
         int rowX = canCreateTopic() ? (width / 2 - 138) : (width / 2 - 74);
@@ -114,6 +121,7 @@ public abstract class DialogueStageScreen extends Screen {
             addRenderableWidget(newTopicBtn);
             addRenderableWidget(delTopicBtn);
         }
+
         int dockW = Math.min(220, Math.max(160, width / 3));
         int dx = width / 2 - dockW / 2, yVoice = height - 28, subW = dockW - 42;
         addRenderableWidget(new RoseButton(anim, "v_prev", dx, yVoice, 18, 18, Component.literal("<"), false, b -> onCycleVoice(selectedSlot, -1)));
@@ -122,39 +130,129 @@ public abstract class DialogueStageScreen extends Screen {
         addRenderableWidget(voicePlayBtn);
         addRenderableWidget(new RoseButton(anim, "v_dir", dx + subW + 22, yVoice, 20, 18, Component.literal("..."), false, b -> onOpenSoundsFolder()));
     }
-    private void openLineEditor() { List<DialogueLine> lines = getDialogueLines(); if (activeLineIndex < 0 || activeLineIndex >= lines.size() || minecraft == null) return; stopPlayback(); int idx = activeLineIndex; minecraft.setScreen(new LineEditScreen(this, lines.get(idx).text(), u -> onEditDialogueLine(idx, u))); }
-    private void stopPlayback() {
-        autoPlaying = false;
-        lastStepMs = 0L;
-        finishedLineAtMs = 0L;
-        charProgress = 0.0;
+
+    private void openLineEditor() {
+        List<DialogueLine> lines = getDialogueLines();
+        if (activeLineIndex < 0 || activeLineIndex >= lines.size() || minecraft == null) return;
+        stopPlayback();
+        int idx = activeLineIndex;
+        minecraft.setScreen(new LineEditScreen(this, lines.get(idx).text(), txt -> onEditDialogueLine(idx, txt)));
     }
 
-    private void toggleAutoPlay() {
-        if (autoPlaying) {
-            stopPlayback();
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        anim.beginFrame();
+        ResourceLocation bg = getBackdropTexture();
+        if (bg != null) {
+            g.blit(bg, 0, 0, 0f, 0f, width, height, width, height);
+            g.fill(0, 0, width, height, 0x7A090406);
         } else {
-            autoPlaying = true;
-            List<DialogueLine> lines = getDialogueLines();
-            if (!lines.isEmpty()) triggerLine(0, lines.get(0));
-            else autoPlaying = false;
+            RoseGoldTheme.drawBackdrop(g, width, height, 0f, 0f);
         }
-        init();
+
+        g.drawString(font, title, 16, 16, RoseGoldTheme.ACCENT_GOLD);
+
+        int evW = Math.min(240, Math.max(130, (int) (width * 0.36f))), evX = width / 2 - evW / 2;
+        RoseGoldTheme.drawCard(g, evX, 34, evW, 18, 0f, false);
+        RoseGoldTheme.drawFittedString(g, font, getEventLabel(), evX + 6, 39, evW - 12, RoseGoldTheme.TEXT_PRIMARY);
+
+        for (int i = 0; i < participantCount; i++) {
+            int[] r = slotRect(i);
+            boolean sel = (i == selectedSlot);
+            float h = anim.smooth("slot_" + i, (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) ? 1f : 0f, 12f);
+            RoseGoldTheme.drawCard(g, r[0], r[1], r[2], r[3], h, sel);
+            ResourceLocation tex = getCharacterTexture(i);
+            if (tex != null) g.blit(tex, r[0] + 4, r[1] + 4, 0f, 0f, r[2] - 8, r[3] - 8, r[2] - 8, r[3] - 8);
+            g.drawCenteredString(font, "P" + (i + 1), r[0] + r[2] / 2, r[1] + r[3] + 3, sel ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
+        }
+
+        List<DialogueLine> lines = getDialogueLines();
+        boolean hasLine = activeLineIndex >= 0 && activeLineIndex < lines.size();
+        boolean isLineSpeaking = autoPlaying || (hasLine && lastStepMs > 0L && finishedLineAtMs == 0L);
+        if (voicePlayBtn != null) voicePlayBtn.active = !isLineSpeaking && System.currentTimeMillis() >= voicePreviewCooldownUntil;
+        if (editLineBtn != null) editLineBtn.active = hasLine;
+        if (resetLineBtn != null) resetLineBtn.active = hasLine;
+        if (delTopicBtn != null) delTopicBtn.active = canDeleteTopic();
+
+        int centerW = Math.min(290, Math.max(150, (int) (width * 0.44f))), cx = width / 2 - centerW / 2, cy = 78;
+        lineHitboxes.clear(); prevArrowHitboxes.clear(); nextArrowHitboxes.clear();
+
+        for (int i = 0; i < lines.size(); i++) {
+            DialogueLine line = lines.get(i);
+            boolean isActive = (i == activeLineIndex);
+            boolean canCycle = canCycleDialogueLine(i);
+            int y = cy + i * 24;
+            lineHitboxes.add(new int[]{cx, y, centerW, 20});
+
+            if (canCycle) {
+                int[] pBox = {cx - 18, y + 1, 16, 18}, nBox = {cx + centerW + 2, y + 1, 16, 18};
+                prevArrowHitboxes.add(pBox); nextArrowHitboxes.add(nBox);
+                boolean hp = mx >= pBox[0] && mx <= pBox[0] + pBox[2] && my >= pBox[1] && my <= pBox[1] + pBox[3];
+                boolean hn = mx >= nBox[0] && mx <= nBox[0] + nBox[2] && my >= nBox[1] && my <= nBox[1] + nBox[3];
+                RoseGoldTheme.drawCard(g, pBox[0], pBox[1], pBox[2], pBox[3], hp ? 1f : 0f, false);
+                g.drawCenteredString(font, "<", pBox[0] + 8, pBox[1] + 5, hp ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
+                RoseGoldTheme.drawCard(g, nBox[0], nBox[1], nBox[2], nBox[3], hn ? 1f : 0f, false);
+                g.drawCenteredString(font, ">", nBox[0] + 8, nBox[1] + 5, hn ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
+            } else {
+                prevArrowHitboxes.add(null); nextArrowHitboxes.add(null);
+            }
+
+            float lh = anim.smooth("line_" + i, (mx >= cx && mx <= cx + centerW && my >= y && my <= y + 20) ? 1f : 0f, 12f);
+            RoseGoldTheme.drawCard(g, cx, y, centerW, 20, lh, isActive);
+
+            String shown = line.text();
+            if (isActive && lastStepMs > 0L) {
+                long now = System.currentTimeMillis();
+                double stepMs = Math.max(10.0, typingMsPerChar);
+                if (finishedLineAtMs == 0L) {
+                    charProgress += (now - lastStepMs) / stepMs;
+                    lastStepMs = now;
+                    int vis = Math.min(shown.length(), (int) Math.floor(charProgress));
+                    if (vis > lastSpokenCharCount) {
+                        for (int c = lastSpokenCharCount + 1; c <= vis; c++) {
+                            char ch = shown.charAt(c - 1);
+                            if (!Character.isWhitespace(ch) && (c == 1 || c % Math.max(1, soundEveryNChars) == 0)) onPlayTypingSound(line.speakerSlot());
+                        }
+                        lastSpokenCharCount = vis;
+                    }
+                    shown = shown.substring(0, vis);
+                    if (vis >= line.text().length()) finishedLineAtMs = now;
+                } else if (autoPlaying && now - finishedLineAtMs >= 750L) {
+                    startLine(activeLineIndex + 1);
+                }
+            }
+            RoseGoldTheme.drawFittedString(g, font, shown, cx + 6, y + 6, centerW - 12, line.color());
+        }
+
+        int dockW = Math.min(220, Math.max(160, width / 3)), dx = width / 2 - dockW / 2, yVoice = height - 28, subW = dockW - 42;
+        RoseGoldTheme.drawCard(g, dx + 20, yVoice, subW - 40, 18, 0f, false);
+        String vText = "P" + (selectedSlot + 1) + ": " + getVoiceLabel(selectedSlot);
+        RoseGoldTheme.drawFittedString(g, font, vText, dx + 24, yVoice + 5, subW - 48, RoseGoldTheme.ACCENT_GOLD);
+
+        super.render(g, mx, my, pt);
+    }
+    private int[] slotRect(int i) {
+        int cardW = 30, cardH = 38;
+        int x = (i % 2 == 0) ? (int) (width * 0.21f) - cardW / 2 : (int) (width * 0.79f) - cardW / 2;
+        int y = (i < 2) ? 96 : 154;
+        return new int[]{x, y, cardW, cardH};
     }
 
-    private int[] getSlotRect(int slot) {
-        int fw = Math.min(132, Math.max(84, width / 6)), fh = (int) (fw * 1.45f);
-        int bw = (int) (fw * 0.82f), bh = (int) (fh * 0.82f);
-        int fy = height - fh - 38, by = fy - 14;
-        return switch (slot) {
-            case 0 -> new int[]{14, fy, fw, fh, 26};
-            case 1 -> new int[]{width - fw - 14, fy, fw, fh, 26};
-            case 2 -> new int[]{14 + (int) (fw * 0.78f), by, bw, bh, 15};
-            default -> new int[]{width - bw - 14 - (int) (fw * 0.78f), by, bw, bh, 15};
-        };
-    }
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
+        if (btn == 0) {
+            for (int i = 0; i < prevArrowHitboxes.size(); i++) {
+                int[] pb = prevArrowHitboxes.get(i), nb = nextArrowHitboxes.get(i);
+                if (pb != null && mx >= pb[0] && mx <= pb[0] + pb[2] && my >= pb[1] && my <= pb[1] + pb[3]) { stopPlayback(); onCycleDialogueLine(i, -1); return true; }
+                if (nb != null && mx >= nb[0] && mx <= nb[0] + nb[2] && my >= nb[1] && my <= nb[1] + nb[3]) { stopPlayback(); onCycleDialogueLine(i, 1); return true; }
+            }
+            for (int i = 0; i < lineHitboxes.size(); i++) {
+                int[] b = lineHitboxes.get(i);
+                if (mx >= b[0] && mx <= b[0] + b[2] && my >= b[1] && my <= b[1] + b[3]) { autoPlaying = false; startLine(i); return true; }
+            }
+        }
         if (super.mouseClicked(mx, my, btn)) return true;
         if (btn == 0 && my < 176) {
             for (int i = 0; i < participantCount; i++) {
@@ -164,135 +262,6 @@ public abstract class DialogueStageScreen extends Screen {
         }
         return false;
     }
-                if (mx >= cx && mx <= cx + centerW && my >= y && my <= y + 20) { autoPlaying = false; triggerLine(i, lines.get(i)); return true; }
-            }
-            for (int slot = 0; slot < participantCount; slot++) {
-                int[] r = getSlotRect(slot);
-                if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) {
-                    boolean wasAuto = autoPlaying;
-                    stopPlayback();
-                    selectedSlot = slot;
-                    speakingSlot = slot;
-                    for (int i = 0; i < lines.size(); i++) {
-                        if (lines.get(i).participantIndex() == slot) {
-                            triggerLine(i, lines.get(i));
-                            break;
-                        }
-                    }
-                    if (wasAuto) init();
-                    return true;
-                }
-            }
-        }
-    }
-
-    private static boolean isDots(String s, int idx) {
-        if (idx < 0 || idx >= s.length()) return false;
-        if (s.charAt(idx) == 0x2026) return true;
-        if (s.charAt(idx) != '.') return false;
-        int run = 1;
-        for (int i = idx - 1; i >= 0 && s.charAt(i) == '.'; i--) run++;
-        for (int i = idx + 1; i < s.length() && s.charAt(i) == '.'; i++) run++;
-        return run >= 3;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        anim.beginFrame(); parallax.updateCursor(mouseX, mouseY, width, height);
-        List<DialogueLine> lines = getDialogueLines();
-        boolean hasLine = activeLineIndex >= 0 && activeLineIndex < lines.size();
-        boolean isLineSpeaking = autoPlaying || (hasLine && lastStepMs > 0L && finishedLineAtMs == 0L);
-        if (voicePlayBtn != null) voicePlayBtn.active = !isLineSpeaking && System.currentTimeMillis() >= voicePreviewCooldownUntil;
-        if (editLineBtn != null) editLineBtn.active = hasLine;
-        if (resetLineBtn != null) resetLineBtn.active = hasLine;
-        if (delTopicBtn != null) delTopicBtn.active = canDeleteTopic();
-        if (autoPlaying && finishedLineAtMs > 0L) {
-            int next = activeLineIndex + 1;
-            long waitMs = (next < lines.size()) ? pauseBetweenLinesMs : 120L;
-            if ((System.currentTimeMillis() - finishedLineAtMs) >= waitMs) {
-                if (next < lines.size()) triggerLine(next, lines.get(next));
-                else { autoPlaying = false; init(); }
-            }
-        }
-
-        ResourceLocation bg = getBackdropTexture();
-        if (bg != null) parallax.renderLayer(g, bg, -24, -16, width + 48, height + 32, 10f, 1.0f);
-        else RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(10f), parallax.offsetY(10f));
-
-        int[] drawOrder = {2, 3, 0, 1};
-        for (int slot : drawOrder) {
-            if (slot > participantCount) continue;
-            boolean isGhost = (slot == participantCount);
-            boolean isSpeaking = !isGhost && (speakingSlot == slot);
-            float alpha = anim.smooth("slot_a_" + slot, isGhost ? 0.24f : (isSpeaking || participantCount == 1 ? 1.0f : 0.50f), 9.0f);
-            int[] r = getSlotRect(slot);
-            ResourceLocation tex = getCharacterTexture(slot);
-            if (tex != null) parallax.renderLayer(g, tex, r[0], r[1], r[2], r[3], r[4], alpha);
-            else {
-                g.pose().pushPose(); g.pose().translate(parallax.offsetX(r[4]), parallax.offsetY(r[4]), 0f);
-                int aByte = (int) (alpha * 180) << 24;
-                g.fill(r[0] + 12, r[1] + 24, r[0] + r[2] - 12, r[1] + r[3], aByte | 0x261C20);
-                int headS = r[2] / 3;
-                g.fill(r[0] + r[2] / 2 - headS / 2, r[1] + 4, r[0] + r[2] / 2 + headS / 2, r[1] + 4 + headS, aByte | (isSpeaking ? 0xE5A49B : 0x6E555B));
-                String tag = isGhost ? ("+ P" + (slot + 1)) : ("P" + (slot + 1));
-                g.drawCenteredString(font, tag, r[0] + r[2] / 2, r[1] + r[3] / 2, isSpeaking ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
-                g.pose().popPose();
-            }
-        }
-
-        int evW = Math.min(240, Math.max(130, (int) (width * 0.36f))), evX = width / 2 - evW / 2;
-        RoseGoldTheme.drawCard(g, evX, 34, evW, 18, 0f, true);
-        RoseGoldTheme.drawFittedCentered(g, font, getEventLabel(), width / 2, 39, evW - 10, RoseGoldTheme.ACCENT_GOLD);
-
-        int startY = 80, centerW = Math.min(290, Math.max(150, (int) (width * 0.44f))), cx = width / 2 - centerW / 2;
-        for (int i = 0; i < lines.size(); i++) {
-            DialogueLine line = lines.get(i); int y = startY + i * 24;
-            if (canCycleDialogueLine(i)) {
-                boolean hL = mouseX >= cx - 18 && mouseX <= cx - 2 && mouseY >= y && mouseY <= y + 20;
-                boolean hR = mouseX >= cx + centerW + 2 && mouseX <= cx + centerW + 18 && mouseY >= y && mouseY <= y + 20;
-                RoseGoldTheme.drawCard(g, cx - 18, y, 16, 20, anim.smooth("dlp_" + i, hL ? 1f : 0f, 12f), false);
-                g.drawCenteredString(font, "<", cx - 10, y + 6, hL ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
-                RoseGoldTheme.drawCard(g, cx + centerW + 2, y, 16, 20, anim.smooth("dln_" + i, hR ? 1f : 0f, 12f), false);
-                g.drawCenteredString(font, ">", cx + centerW + 10, y + 6, hR ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
-            }
-            boolean hov = mouseX >= cx && mouseX <= cx + centerW && mouseY >= y && mouseY <= y + 20;
-            boolean act = (i == activeLineIndex);
-            RoseGoldTheme.drawCard(g, cx, y, centerW, 20, anim.smooth("dl_" + i, (hov || act) ? 1f : 0f, 12f), act);
-            String full = line.text(), shown = full;
-            if (act && lastStepMs > 0L && !full.isEmpty()) {
-                long now = System.currentTimeMillis();
-                double rem = Math.max(0L, now - lastStepMs); lastStepMs = now;
-                double stepMs = Math.max(20.0, typingMsPerChar);
-                while (rem > 0.0 && charProgress < full.length()) {
-                    int idx = Math.min(full.length() - 1, (int) charProgress);
-                    boolean dots = isDots(full, idx), after = idx > 0 && isDots(full, idx - 1) && !dots;
-                    double eff = stepMs * (dots ? 3.5 : (after ? 8.0 : 1.0));
-                    double toNext = (Math.floor(charProgress) + 1.0 - charProgress) * eff;
-                    if (rem >= toNext) { rem -= toNext; charProgress = Math.floor(charProgress) + 1.0; }
-                    else { charProgress += rem / eff; rem = 0.0; }
-                }
-                int vis = Math.max(1, Math.min(full.length(), (int) charProgress));
-                shown = full.substring(0, vis);
-                if (vis > lastSoundedChar) {
-                    for (int c = lastSoundedChar; c < vis; c++) {
-                        if ((isDots(full, c) || (c + 1) % Math.max(1, soundEveryNChars) == 0) && !Character.isWhitespace(full.charAt(c))) { onPlayTypingSound(speakingSlot); break; }
-                    }
-                    lastSoundedChar = vis;
-                }
-                if (vis >= full.length() && finishedLineAtMs == 0L) finishedLineAtMs = now;
-            }
-            RoseGoldTheme.drawFittedCentered(g, font, shown, cx + centerW / 2, y + 6, centerW - 12, line.color());
-        }
-
-        int dockW = Math.min(220, Math.max(160, width / 3)), dx = width / 2 - dockW / 2, yVoice = height - 28, subW = dockW - 42;
-        RoseGoldTheme.drawCard(g, dx + 20, yVoice, subW - 40, 18, 0f, false);
-        RoseGoldTheme.drawFittedCentered(g, font, "P" + (selectedSlot + 1) + ": " + getVoiceLabel(selectedSlot), dx + 20 + (subW - 40) / 2, yVoice + 5, subW - 44, RoseGoldTheme.TEXT_PRIMARY);
-        g.drawString(font, title, 16, 16, RoseGoldTheme.ACCENT_GOLD);
-        super.render(g, mouseX, mouseY, partialTick);
-    }
 
     @Override
     public void removed() { anim.clear(); super.removed(); }
@@ -301,12 +270,52 @@ public abstract class DialogueStageScreen extends Screen {
     public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 
     private static final class LineEditScreen extends Screen {
-        private final Screen parent; private final String initialText; private final java.util.function.Consumer<String> onApply; private final AnimationEngine anim = new AnimationEngine(); private net.minecraft.client.gui.components.EditBox box;
-        LineEditScreen(Screen p, String init, java.util.function.Consumer<String> onApply) { super(Component.literal("Edit Dialogue Line")); this.parent = p; this.initialText = init == null ? "" : init; this.onApply = onApply; }
-        @Override protected void init() { int w = Math.min(380, width - 40), x = (width - w) / 2, y = height / 2 - 14; box = new net.minecraft.client.gui.components.EditBox(font, x + 6, y + 6, w - 12, 12, Component.literal("Line")); box.setBordered(false); box.setTextColor(RoseGoldTheme.TEXT_PRIMARY); box.setMaxLength(128); box.setValue(initialText); addRenderableWidget(box); setInitialFocus(box); addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 90, 20, Component.literal("Apply"), true, b -> { String v = box.getValue().trim(); if (!v.isEmpty()) onApply.accept(v); onClose(); })); addRenderableWidget(new RoseButton(anim, "cancel", x + w - 80, y + 28, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose())); }
+        private final Screen parent;
+        private final String initial;
+        private final java.util.function.Consumer<String> onSave;
+        private final AnimationEngine anim = new AnimationEngine();
+        private EditBox box;
+
+        LineEditScreen(Screen parent, String initial, java.util.function.Consumer<String> onSave) {
+            super(Component.literal("Edit Dialogue Line"));
+            this.parent = parent;
+            this.initial = initial;
+            this.onSave = onSave;
+        }
+
+        @Override
+        protected void init() {
+            int w = Math.min(360, width - 36), x = (width - w) / 2, y = height / 2 - 22;
+            box = new EditBox(font, x + 6, y + 6, w - 12, 12, Component.literal("Line"));
+            box.setBordered(false);
+            box.setTextColor(RoseGoldTheme.TEXT_PRIMARY);
+            box.setMaxLength(128);
+            box.setValue(initial);
+            addRenderableWidget(box);
+            setInitialFocus(box);
+            addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 96, 20, Component.literal("Apply"), true, b -> {
+                String val = box.getValue().trim();
+                if (!val.isEmpty()) onSave.accept(val);
+                onClose();
+            }));
+            addRenderableWidget(new RoseButton(anim, "cancel", x + w - 80, y + 28, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose()));
+        }
+
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
-        @Override public void render(GuiGraphics g, int mx, int my, float pt) { anim.beginFrame(); RoseGoldTheme.drawBackdrop(g, width, height, 0f, 0f); int w = Math.min(380, width - 40), x = (width - w) / 2, y = height / 2 - 14; g.drawString(font, title, x, height / 2 - 30, RoseGoldTheme.ACCENT_GOLD); RoseGoldTheme.drawCard(g, x, y, w, 20, box != null && box.isFocused() ? 1f : 0f, box != null && box.isFocused()); super.render(g, mx, my, pt); }
-        @Override public void removed() { anim.clear(); super.removed(); }
-        @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+        @Override
+        public void render(GuiGraphics g, int mx, int my, float pt) {
+            anim.beginFrame();
+            RoseGoldTheme.drawBackdrop(g, width, height, 0f, 0f);
+            int w = Math.min(360, width - 36), x = (width - w) / 2, y = height / 2 - 22;
+            g.drawString(font, title, x, y - 16, RoseGoldTheme.ACCENT_GOLD);
+            RoseGoldTheme.drawCard(g, x, y, w, 20, box != null && box.isFocused() ? 1f : 0f, box != null && box.isFocused());
+            super.render(g, mx, my, pt);
+        }
+
+        @Override
+        public void removed() { anim.clear(); super.removed(); }
+
+        @Override
+        public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
     }
 }
