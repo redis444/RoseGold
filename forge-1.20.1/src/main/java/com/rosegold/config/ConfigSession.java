@@ -56,14 +56,13 @@ public final class ConfigSession {
     public void save() {
         for (ConfigEntryData e : entries) {
             Object val = draft.get(e.path());
-            if (val == null) continue;
+            if (val == null || Objects.equals(val, baseline.get(e.path()))) continue;
             baseline.put(e.path(), val);
             ((ForgeConfigSpec.ConfigValue) e.configValue()).set(val);
             if (modConfig.getConfigData() != null) {
                 modConfig.getConfigData().set(e.path(), val instanceof Enum<?> en ? en.name() : val);
             }
         }
-        if (modConfig.getSpec() instanceof ForgeConfigSpec fcs) fcs.save();
-        if (modConfig.getConfigData() instanceof CommentedFileConfig cfc) cfc.save();
+        net.minecraft.Util.ioPool().execute(() -> { try { if (modConfig.getSpec() instanceof ForgeConfigSpec fcs) fcs.save(); if (modConfig.getConfigData() instanceof CommentedFileConfig cfc) cfc.save(); } catch (Throwable ignored) {} });
     }
 }

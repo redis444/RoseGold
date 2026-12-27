@@ -56,7 +56,7 @@ public final class ConfigSession {
     public void save() {
         for (ConfigEntryData e : entries) {
             Object val = draft.get(e.path());
-            if (val == null) continue;
+            if (val == null || Objects.equals(val, baseline.get(e.path()))) continue;
             baseline.put(e.path(), val);
             ((ModConfigSpec.ConfigValue) e.configValue()).set(val);
             if (modConfig.getLoadedConfig() != null) {
@@ -64,7 +64,6 @@ public final class ConfigSession {
             }
         }
         IConfigSpec spec = modConfig.getSpec();
-        if (spec instanceof ModConfigSpec mcs) mcs.save();
-        if (modConfig.getLoadedConfig() != null) modConfig.getLoadedConfig().save();
+        net.minecraft.Util.ioPool().execute(() -> { try { if (spec instanceof ModConfigSpec mcs) mcs.save(); if (modConfig.getLoadedConfig() != null) modConfig.getLoadedConfig().save(); } catch (Throwable ignored) {} });
     }
 }

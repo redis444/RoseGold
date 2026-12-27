@@ -31,6 +31,8 @@ public final class RoseGoldConfigScreen extends Screen {
     private List<String> cachedCategories = List.of();
     private List<ConfigEntryData> cachedVisible = List.of();
     private ConfigEntryData draggingSlider = null;
+    private static java.lang.reflect.Method pmDirtyMethod; private static boolean pmChecked = false;
+    private static boolean isPhraseDraftDirty() { if (!pmChecked) { pmChecked = true; try { pmDirtyMethod = Class.forName("com.dialogues.config.PhraseManager").getMethod("hasDirtyDraft"); } catch (Throwable ignored) {} } try { return pmDirtyMethod != null && Boolean.TRUE.equals(pmDirtyMethod.invoke(null)); } catch (Throwable ignored) { return false; } }
 
     public RoseGoldConfigScreen(Screen parent, String modTitle, List<ModConfig> configs) {
         super(Component.literal(modTitle));
@@ -215,7 +217,7 @@ public final class RoseGoldConfigScreen extends Screen {
         g.drawString(font, modTitle + " // Config", 16, 14, RoseGoldTheme.ACCENT_GOLD);
         List<FormattedCharSequence> tip = null;
         if (!sessions.isEmpty()) {
-            ConfigSession s = sessions.get(activeTab); boolean dirtyPhrases = false; try { dirtyPhrases = Boolean.TRUE.equals(Class.forName("com.dialogues.config.PhraseManager").getMethod("hasDirtyDraft").invoke(null)); } catch (Throwable ignored) {} saveBtn.active = s.isDirty() || dirtyPhrases;
+            ConfigSession s = sessions.get(activeTab); saveBtn.active = s.isDirty() || isPhraseDraftDirty();
             String modId = s.modConfig().getModId();
             int leftW = Math.max(145, (int) (width * 0.26f));
             RoseGoldTheme.drawCard(g, 16, 56, leftW - 22, 18, searchBox != null && searchBox.isFocused() ? 1f : 0f, searchBox != null && searchBox.isFocused());
