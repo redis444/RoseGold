@@ -1,0 +1,10 @@
+{
+  "rosegold.mods.title": "Mods",
+  "rosegold.mods.search": "Search mods...",
+  "rosegold.config.search": "Search...",
+  "rosegold.mods.configure": "Configure",
+  "rosegold.mods.no_config": "No Config",
+  "rosegold.config.save": "Save",
+  "rosegold.config.reset_all": "Reset All",
+  "rosegold.config.back": "Back"
+}
