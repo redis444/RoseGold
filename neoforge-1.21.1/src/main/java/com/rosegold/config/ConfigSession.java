@@ -9,11 +9,12 @@ public final class ConfigSession {
     private final ModConfig modConfig;
     private final List<ConfigEntryData> entries;
     private final Map<List<String>, Object> draft = new LinkedHashMap<>();
+    private final Map<List<String>, Object> baseline = new LinkedHashMap<>();
 
     public ConfigSession(ModConfig modConfig, List<ConfigEntryData> entries) {
         this.modConfig = modConfig;
         this.entries = entries;
-        for (ConfigEntryData e : entries) draft.put(e.path(), readLive(e));
+        for (ConfigEntryData e : entries) { Object v = readLive(e); draft.put(e.path(), v); baseline.put(e.path(), v); }
     }
 
     private Object readLive(ConfigEntryData e) {
@@ -41,7 +42,7 @@ public final class ConfigSession {
 
     public boolean isDirty() {
         for (ConfigEntryData e : entries)
-            if (!Objects.equals(draft.get(e.path()), readLive(e))) return true;
+            if (!Objects.equals(draft.get(e.path()), baseline.get(e.path()))) return true;
         return false;
     }
 
@@ -55,7 +56,8 @@ public final class ConfigSession {
     public void save() {
         for (ConfigEntryData e : entries) {
             Object val = draft.get(e.path());
-            if (val == null || Objects.equals(val, readLive(e))) continue;
+            if (val == null) continue;
+            baseline.put(e.path(), val);
             ((ModConfigSpec.ConfigValue) e.configValue()).set(val);
             if (modConfig.getLoadedConfig() != null) {
                 modConfig.getLoadedConfig().config().set(e.path(), val instanceof Enum<?> en ? en.name() : val);
