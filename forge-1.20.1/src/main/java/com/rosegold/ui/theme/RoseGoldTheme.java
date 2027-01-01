@@ -54,7 +54,13 @@ public final class RoseGoldTheme {
         g.fillGradient(0, 0, w, h, BG_TOP, BG_BOTTOM);
         int glowCx = (int) (w * 0.5f + shiftX * 1.4f);
         int glowCy = (int) (h * 0.35f + shiftY * 1.4f);
+        double guiScale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+        float exactX = w * 0.5f + shiftX * 1.4f;
+        float exactY = h * 0.35f + shiftY * 1.4f;
+        g.pose().pushPose();
+        g.pose().translate((float) (Math.round(exactX * guiScale) / guiScale) - glowCx, (float) (Math.round(exactY * guiScale) / guiScale) - glowCy, 0.0f);
         g.fill(glowCx - 180, glowCy - 120, glowCx + 180, glowCy + 120, 0x14E5A49B);
+        g.pose().popPose();
     }
 
     public static void drawCard(GuiGraphics g, int x, int y, int w, int h, float hoverProgress, boolean active) {

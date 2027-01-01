@@ -48,7 +48,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected String getEventLabel() { return "Event"; }
     protected String getVoiceLabel(int slotIndex) { return "AUTO"; }
 
-    protected void onCycleEvent(int dir) { boolean wasPlaying = autoPlaying; activeLineIndex = -1; speakingSlot = 0; autoPlaying = false; lastStepMs = 0L; finishedLineAtMs = 0L; if (wasPlaying) init(); }
+    protected void onCycleEvent(int dir) { boolean wasPlaying = autoPlaying; activeLineIndex = -1; speakingSlot = selectedSlot; autoPlaying = false; lastStepMs = 0L; finishedLineAtMs = 0L; if (wasPlaying) init(); }
     protected void onCycleVoice(int slotIndex, int dir) {}
     protected void onPlayVoicePreview(int slotIndex) {}
     protected void onPlayTypingSound(int slotIndex) { onPlayVoicePreview(slotIndex); }
