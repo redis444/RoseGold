@@ -70,7 +70,7 @@ public final class RoseGoldConfigScreen extends Screen {
             var sim = com.rosegold.api.RoseGoldAPI.getStageSimulator(mid);
             if (sim.isPresent() || "dialogues".equals(mid)) {
                 addRenderableWidget(new RoseButton(anim, "open_sim", width - 146, 32, 130, 18,
-                    Component.literal("Dialogue Simulator"), true, b -> {
+                    Component.translatable("rosegold.sim.title"), true, b -> {
                         if (minecraft != null) minecraft.setScreen(sim.map(f -> f.apply(this)).orElseGet(() -> new com.rosegold.ui.scene.DialogueSimulatorScreen(this)));
                     }));
             }
@@ -192,7 +192,7 @@ public final class RoseGoldConfigScreen extends Screen {
                             if (cur instanceof Enum<?> en) { Object[] c = en.getDeclaringClass().getEnumConstants(); s.set(e.path(), c[(en.ordinal() + 1) % c.length]); return true; }
                             if (cur instanceof Number && e.minVal() != null) { draggingSlider = e; applySlider(s, e, mx, ctrlX, ctrlW); return true; }
                             if (e.isHexColor() && minecraft != null) { minecraft.setScreen(new HexColorScreen(this, e.key(), String.valueOf(cur), h -> s.set(e.path(), h))); return true; }
-                            if (cur instanceof List<?> l && minecraft != null) { minecraft.setScreen(new ListEditorScreen(this, e.key(), (List<String>) l, u -> s.set(e.path(), u))); return true; }
+                            if (cur instanceof List<?> l && minecraft != null) { minecraft.setScreen(new ListEditorScreen(this, com.rosegold.config.ConfigLabelFormatter.formatKey(s.modConfig().getModId(), e.path(), e.key()), (List<String>) l, u -> s.set(e.path(), u))); return true; }
                         }
                     }
                 }

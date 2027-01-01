@@ -32,12 +32,14 @@ public final class ListEditorScreen extends Screen {
     protected void init() {
         int w = Math.min(460, width - 40);
         int x = (width - w) / 2;
-        inputBox = new EditBox(font, x, 38, w - 76, 20, Component.literal("Item"));
+        inputBox = new EditBox(font, x + 6, 44, w - 88, 12, Component.literal("Item"));
+        inputBox.setBordered(false);
+        inputBox.setTextColor(RoseGoldTheme.TEXT_PRIMARY);
         inputBox.setMaxLength(512);
         addRenderableWidget(inputBox);
 
         addRenderableWidget(new RoseButton(anim, "add", x + w - 70, 38, 70, 20,
-            Component.literal("+ Add"), true, b -> {
+            Component.translatable("rosegold.list.add"), true, b -> {
                 String txt = inputBox.getValue().trim();
                 if (!txt.isEmpty()) {
                     if (selectedIdx >= 0 && selectedIdx < items.size()) items.set(selectedIdx, txt);
@@ -48,7 +50,7 @@ public final class ListEditorScreen extends Screen {
             }));
 
         addRenderableWidget(new RoseButton(anim, "done", x, height - 30, 96, 20,
-            Component.literal("Apply"), true, b -> { onApply.accept(new ArrayList<>(items)); onClose(); }));
+            Component.translatable("rosegold.sim.apply"), true, b -> { onApply.accept(new ArrayList<>(items)); onClose(); }));
         addRenderableWidget(new RoseButton(anim, "cancel", x + w - 80, height - 30, 80, 20,
             Component.translatable("rosegold.config.back"), false, b -> onClose()));
     }
@@ -90,6 +92,7 @@ public final class ListEditorScreen extends Screen {
         RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(6f), parallax.offsetY(6f));
         int w = Math.min(460, width - 40);
         int x = (width - w) / 2;
+        RoseGoldTheme.drawCard(g, x, 38, w - 76, 20, inputBox.isFocused() ? 1f : 0f, inputBox.isFocused());
         g.drawString(font, title.getString() + " (" + items.size() + ")", x, 18, RoseGoldTheme.ACCENT_GOLD);
 
         float scroll = anim.smooth("list_scroll", targetScroll, 14f);

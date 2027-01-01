@@ -26,7 +26,7 @@ public final class DialogueSimulatorScreen extends DialogueStageScreen {
     private long nextSampleMs = 0L;
     private int sampleSlot = 0;
 
-    public DialogueSimulatorScreen(Screen parent) { super(parent, Component.literal("Dialogue Simulator")); }
+    public DialogueSimulatorScreen(Screen parent) { super(parent, Component.translatable("rosegold.sim.title")); }
 
     private String[] activeEvents() {
         if (participantCount == 1) return SOLO_EVENTS;

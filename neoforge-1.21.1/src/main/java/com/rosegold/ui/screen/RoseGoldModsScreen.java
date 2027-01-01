@@ -25,7 +25,7 @@ public final class RoseGoldModsScreen extends Screen {
     private float targetScroll = 0f;
 
     public RoseGoldModsScreen(Screen parent) {
-        super(Component.literal("RoseGold Hub"));
+        super(Component.translatable("rosegold.mods.hub"));
         this.parent = parent;
         this.myMods = ModList.get().getMods().stream()
             .filter(m -> !m.getModId().equals(RoseGoldMod.MOD_ID))
@@ -109,7 +109,7 @@ public final class RoseGoldModsScreen extends Screen {
         parallax.updateCursor(mouseX, mouseY, width, height);
         RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(10f), parallax.offsetY(10f));
         int leftW = leftColumnWidth();
-        g.drawString(font, "RoseGold's Lib // My Mods", 16, 16, RoseGoldTheme.ACCENT_GOLD);
+        g.drawString(font, net.minecraft.client.resources.language.I18n.get("rosegold.mods.my_mods"), 16, 16, RoseGoldTheme.ACCENT_GOLD);
 
         float scroll = anim.smooth("mods_scroll", targetScroll, 14f);
         g.enableScissor(14, 36, leftW - 2, height - 14);
@@ -144,7 +144,7 @@ public final class RoseGoldModsScreen extends Screen {
             g.drawWordWrap(font, Component.literal(selectedMod.getDescription().trim()), rightX + 12, textTop + 2, Math.max(40, rightW - 24), RoseGoldTheme.TEXT_PRIMARY);
             g.disableScissor();
         } else {
-            g.drawString(font, "No RoseGold mods installed yet.", rightX + 12, 48, RoseGoldTheme.TEXT_MUTED);
+            g.drawString(font, net.minecraft.client.resources.language.I18n.get("rosegold.mods.none"), rightX + 12, 48, RoseGoldTheme.TEXT_MUTED);
         }
         super.render(g, mouseX, mouseY, partialTick);
     }

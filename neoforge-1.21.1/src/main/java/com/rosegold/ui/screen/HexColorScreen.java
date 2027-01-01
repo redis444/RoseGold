@@ -33,7 +33,7 @@ public final class HexColorScreen extends Screen {
     protected void init() {
         int cx = width / 2;
         addRenderableWidget(new RoseButton(anim, "ok", cx - 95, height / 2 + 54, 90, 20,
-            Component.literal("Apply"), true, btn -> { onApply.accept(toHex()); onClose(); }));
+            Component.translatable("rosegold.sim.apply"), true, btn -> { onApply.accept(toHex()); onClose(); }));
         addRenderableWidget(new RoseButton(anim, "cancel", cx + 5, height / 2 + 54, 90, 20,
             Component.translatable("rosegold.config.back"), false, btn -> onClose()));
     }

@@ -38,6 +38,7 @@ public final class ConfigRowHelper {
             g.fill(cx + 2, y + 6, cx + 2 + (int) ((cw - 4) * norm), y + 22, 0x779E6B74);
             boolean isInt = (e.getDefault() instanceof Integer) || (cur instanceof Integer);
             String txt = isInt ? String.valueOf((int) Math.round(num.doubleValue())) : String.format("%.2f", num.doubleValue());
+            if (String.join(".", e.path()).contains("trigger_cooldowns") || e.key().endsWith("CooldownMs")) txt += "s";
             g.drawCenteredString(font, txt, cx + cw / 2, y + 10, RoseGoldTheme.TEXT_PRIMARY);
         } else if (e.isHexColor()) {
             RoseGoldTheme.drawCard(g, cx, y + 4, cw, 20, 0f, false);
@@ -47,7 +48,7 @@ public final class ConfigRowHelper {
             g.drawCenteredString(font, String.valueOf(cur), cx + cw / 2 + 8, y + 10, RoseGoldTheme.TEXT_PRIMARY);
         } else if (cur instanceof List<?> list) {
             RoseGoldTheme.drawCard(g, cx, y + 4, cw, 20, 0f, false);
-            g.drawCenteredString(font, "Edit (" + list.size() + ")", cx + cw / 2, y + 10, RoseGoldTheme.ACCENT_GOLD);
+            g.drawCenteredString(font, net.minecraft.client.resources.language.I18n.get("rosegold.config.edit", list.size()), cx + cw / 2, y + 10, RoseGoldTheme.ACCENT_GOLD);
         }
     }
 }

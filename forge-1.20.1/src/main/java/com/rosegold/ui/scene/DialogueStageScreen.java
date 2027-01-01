@@ -60,7 +60,7 @@ public abstract class DialogueStageScreen extends Screen {
     protected void onResetDialogueLine(int lineIndex) {}
     protected boolean canCreateTopic() { return false; }
     protected boolean canDeleteTopic() { return false; }
-    protected String getTopicButtonLabel() { return "Add Banter"; }
+    protected String getTopicButtonLabel() { return net.minecraft.client.resources.language.I18n.get("rosegold.sim.add_banter"); }
     protected void onCreateTopic() {}
     protected void onDeleteTopic() {}
 
@@ -89,16 +89,16 @@ public abstract class DialogueStageScreen extends Screen {
                 participantCount--;
                 if (selectedSlot >= participantCount) selectedSlot = participantCount - 1;
                 if (speakingSlot >= participantCount) speakingSlot = 0;
-                stopPlayback(); activeLineIndex = -1;
+                stopPlayback(); activeLineIndex = -1; speakingSlot = selectedSlot;
                 init();
             }));
             rightX -= 24;
         }
         if (participantCount < 4) {
             addRenderableWidget(new RoseButton(anim, "add_p", rightX - 68, topY, 68, 18,
-                Component.literal("+ Add P" + (participantCount + 1)), true, b -> {
+                Component.translatable("rosegold.sim.add_player", participantCount + 1), true, b -> {
                     participantCount++;
-                    selectedSlot = participantCount - 1; stopPlayback(); activeLineIndex = -1;
+                    selectedSlot = participantCount - 1; stopPlayback(); activeLineIndex = -1; speakingSlot = selectedSlot;
                     init();
                 }));
         }
@@ -107,16 +107,16 @@ public abstract class DialogueStageScreen extends Screen {
         addRenderableWidget(new RoseButton(anim, "ev_prev", evX - 20, 34, 18, 18, Component.literal("<"), false, b -> { onCycleEvent(-1); init(); }));
         addRenderableWidget(new RoseButton(anim, "ev_next", evX + evW + 2, 34, 18, 18, Component.literal(">"), false, b -> { onCycleEvent(1); init(); }));
         addRenderableWidget(new RoseButton(anim, "play_all", width / 2 - 44, 56, 88, 16,
-            Component.literal(autoPlaying ? "Stop" : "Play"), true, b -> toggleAutoPlay()));
+            Component.translatable(autoPlaying ? "rosegold.sim.stop" : "rosegold.sim.play"), true, b -> toggleAutoPlay()));
 
         int rowX = canCreateTopic() ? (width / 2 - 138) : (width / 2 - 74);
-        editLineBtn = new RoseButton(anim, "edit_line", rowX, 180, 84, 16, Component.literal("Edit Line"), true, b -> openLineEditor());
-        resetLineBtn = new RoseButton(anim, "reset_line", rowX + 88, 180, 52, 16, Component.literal("Reset"), false, b -> { if (activeLineIndex >= 0 && canResetDialogueLine(activeLineIndex)) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
+        editLineBtn = new RoseButton(anim, "edit_line", rowX, 180, 84, 16, Component.translatable("rosegold.sim.edit_line"), true, b -> openLineEditor());
+        resetLineBtn = new RoseButton(anim, "reset_line", rowX + 88, 180, 52, 16, Component.translatable("rosegold.sim.reset"), false, b -> { if (activeLineIndex >= 0 && canResetDialogueLine(activeLineIndex)) { stopPlayback(); onResetDialogueLine(activeLineIndex); } });
         addRenderableWidget(editLineBtn);
         addRenderableWidget(resetLineBtn);
         if (canCreateTopic()) {
             newTopicBtn = new RoseButton(anim, "new_topic", rowX + 144, 180, 80, 16, Component.literal(getTopicButtonLabel()), false, b -> { stopPlayback(); onCreateTopic(); });
-            delTopicBtn = new RoseButton(anim, "del_topic", rowX + 228, 180, 48, 16, Component.literal("Delete"), false, b -> { stopPlayback(); onDeleteTopic(); init(); });
+            delTopicBtn = new RoseButton(anim, "del_topic", rowX + 228, 180, 48, 16, Component.translatable("rosegold.sim.delete"), false, b -> { stopPlayback(); onDeleteTopic(); init(); });
             addRenderableWidget(newTopicBtn);
             addRenderableWidget(delTopicBtn);
         }
@@ -300,11 +300,11 @@ public abstract class DialogueStageScreen extends Screen {
     private static final class LineEditScreen extends Screen {
         private final Screen parent; private final String initial; private final java.util.function.Consumer<String> onSave;
         private final AnimationEngine anim = new AnimationEngine(); private EditBox box;
-        LineEditScreen(Screen parent, String initial, java.util.function.Consumer<String> onSave) { super(Component.literal("Edit Dialogue Line")); this.parent = parent; this.initial = initial; this.onSave = onSave; }
+        LineEditScreen(Screen parent, String initial, java.util.function.Consumer<String> onSave) { super(Component.translatable("rosegold.sim.edit_title")); this.parent = parent; this.initial = initial; this.onSave = onSave; }
         @Override protected void init() {
             int w = Math.min(360, width - 36), x = (width - w) / 2, y = height / 2 - 22;
             box = new EditBox(font, x + 6, y + 6, w - 12, 12, Component.literal("Line")); box.setBordered(false); box.setTextColor(RoseGoldTheme.TEXT_PRIMARY); box.setMaxLength(128); box.setValue(initial); addRenderableWidget(box); setInitialFocus(box);
-            addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 96, 20, Component.literal("Apply"), true, b -> { String val = box.getValue().trim(); if (!val.isEmpty()) onSave.accept(val); onClose(); }));
+            addRenderableWidget(new RoseButton(anim, "apply", x, y + 28, 96, 20, Component.translatable("rosegold.sim.apply"), true, b -> { String val = box.getValue().trim(); if (!val.isEmpty()) onSave.accept(val); onClose(); }));
             addRenderableWidget(new RoseButton(anim, "cancel", x + w - 80, y + 28, 80, 20, Component.translatable("rosegold.config.back"), false, b -> onClose()));
         }
 

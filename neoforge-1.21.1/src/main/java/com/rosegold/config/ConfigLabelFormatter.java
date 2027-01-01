@@ -30,6 +30,7 @@ public final class ConfigLabelFormatter {
         String[] keys = {
             modId + ".config." + fullDot,
             modId + ".config." + rawKey,
+            modId + ".config.trigger." + rawKey,
             "config." + modId + "." + fullDot,
             "config." + modId + "." + rawKey
         };
