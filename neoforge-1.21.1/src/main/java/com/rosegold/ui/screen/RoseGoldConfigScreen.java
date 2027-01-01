@@ -167,17 +167,12 @@ public final class RoseGoldConfigScreen extends Screen {
             int leftW = Math.max(145, (int) (width * 0.26f));
             if (btn == 0 && mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
                 List<String> cats = getCategories(s);
-            double guiScale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
-            g.pose().pushPose();
-            g.pose().translate(0.0f, (float) (-Math.round((catScroll - Math.floor(catScroll)) * guiScale) / guiScale), 0.0f);
                 int idx = (int) ((my - 80 + anim.get("cat_scroll", 0f)) / 21);
                 if (idx >= 0 && idx < cats.size()) { selectedCategory = cats.get(idx); if (searchBox != null) searchBox.setValue(""); targetScroll = 0f; rebuildCache(); return true; }
             }
             int rightX = leftW + 8, ctrlW = 136, ctrlX = width - 44 - ctrlW;
             if (my >= 56 && my <= height - 38 && mx >= rightX) {
                 List<ConfigEntryData> vis = getVisible(s);
-            g.pose().pushPose();
-            g.pose().translate(0.0f, (float) (-Math.round((scroll - Math.floor(scroll)) * guiScale) / guiScale), 0.0f);
                 for (int i = 0; i < vis.size(); i++) {
                     int y = (int) (56 + i * 32 - anim.get("cfg_scroll", 0f));
                     if (my >= y && my <= y + 28) {
