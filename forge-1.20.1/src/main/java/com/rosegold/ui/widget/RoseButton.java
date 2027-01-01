@@ -25,6 +25,13 @@ public final class RoseButton extends Button {
         float hover = anim.smooth(animKey, target, 12.0f);
         RoseGoldTheme.drawCard(g, getX(), getY(), width, height, hover, primary && active);
         int textColor = !active ? RoseGoldTheme.TEXT_MUTED : (primary ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
-        g.drawCenteredString(Minecraft.getInstance().font, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, textColor);
+        var font = Minecraft.getInstance().font;
+        int textWidth = font.width(getMessage());
+        float scale = textWidth > width - 6 ? (width - 6) / (float) textWidth : 1.0f;
+        g.pose().pushPose();
+        g.pose().translate(getX() + width / 2.0f, getY() + height / 2.0f, 0.0f);
+        g.pose().scale(scale, scale, 1.0f);
+        g.drawString(font, getMessage(), -textWidth / 2, -4, textColor);
+        g.pose().popPose();
     }
 }

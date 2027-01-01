@@ -26,6 +26,11 @@ public final class ConfigLabelFormatter {
     }
 
     public static String formatKey(String modId, List<String> path, String rawKey) {
+        String label = rawLabel(modId, path, rawKey);
+        return rawKey.endsWith("Ms") || rawKey.endsWith("Ticks") ? label.replaceAll("\\s*\\([^()]*\\)$", "") : label;
+    }
+
+    private static String rawLabel(String modId, List<String> path, String rawKey) {
         String fullDot = String.join(".", path);
         String[] keys = {
             modId + ".config." + fullDot,

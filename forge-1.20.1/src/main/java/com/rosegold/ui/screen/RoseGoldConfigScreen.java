@@ -61,7 +61,7 @@ public final class RoseGoldConfigScreen extends Screen {
         for (int i = 0; i < sessions.size(); i++) {
             final int idx = i;
             addRenderableWidget(new RoseButton(anim, "tab_" + i, tabX, 32, 72, 18,
-                Component.literal(sessions.get(i).modConfig().getType().name()), i == activeTab,
+                Component.literal(RoseGoldTheme.named(sessions.get(i).modConfig().getType().name())), i == activeTab,
                 b -> { activeTab = idx; selectedCategory = null; targetScroll = 0f; targetCatScroll = 0f; init(); }));
             tabX += 76;
         }
@@ -167,12 +167,17 @@ public final class RoseGoldConfigScreen extends Screen {
             int leftW = Math.max(145, (int) (width * 0.26f));
             if (btn == 0 && mx >= 16 && mx <= leftW - 6 && my >= 80 && my <= height - 38) {
                 List<String> cats = getCategories(s);
+            double guiScale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+            g.pose().pushPose();
+            g.pose().translate(0.0f, (float) (-Math.round((catScroll - Math.floor(catScroll)) * guiScale) / guiScale), 0.0f);
                 int idx = (int) ((my - 80 + anim.get("cat_scroll", 0f)) / 21);
                 if (idx >= 0 && idx < cats.size()) { selectedCategory = cats.get(idx); if (searchBox != null) searchBox.setValue(""); targetScroll = 0f; rebuildCache(); return true; }
             }
             int rightX = leftW + 8, ctrlW = 136, ctrlX = width - 44 - ctrlW;
             if (my >= 56 && my <= height - 38 && mx >= rightX) {
                 List<ConfigEntryData> vis = getVisible(s);
+            g.pose().pushPose();
+            g.pose().translate(0.0f, (float) (-Math.round((scroll - Math.floor(scroll)) * guiScale) / guiScale), 0.0f);
                 for (int i = 0; i < vis.size(); i++) {
                     int y = (int) (56 + i * 32 - anim.get("cfg_scroll", 0f));
                     if (my >= y && my <= y + 28) {
@@ -214,7 +219,7 @@ public final class RoseGoldConfigScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         anim.beginFrame(); VoiceControlHelper.tickAudio(); parallax.updateCursor(mouseX, mouseY, width, height);
         RoseGoldTheme.drawBackdrop(g, width, height, parallax.offsetX(8f), parallax.offsetY(8f));
-        g.drawString(font, modTitle + " // Config", 16, 14, RoseGoldTheme.ACCENT_GOLD);
+        g.drawString(font, modTitle + " // " + net.minecraft.client.resources.language.I18n.get("rosegold.config.title"), 16, 14, RoseGoldTheme.ACCENT_GOLD);
         List<FormattedCharSequence> tip = null;
         if (!sessions.isEmpty()) {
             ConfigSession s = sessions.get(activeTab); saveBtn.active = s.isDirty() || isPhraseDraftDirty();
@@ -224,21 +229,27 @@ public final class RoseGoldConfigScreen extends Screen {
             float catScroll = anim.smooth("cat_scroll", targetCatScroll, 14f);
             g.enableScissor(14, 80, leftW - 4, height - 38);
             List<String> cats = getCategories(s);
+            double guiScale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+            g.pose().pushPose();
+            g.pose().translate(0.0f, (float) (-Math.round((catScroll - Math.floor(catScroll)) * guiScale) / guiScale), 0.0f);
             for (int i = 0; i < cats.size(); i++) {
-                int cy = (int) (80 + i * 21 - catScroll);
+                int cy = 80 + i * 21 - (int) Math.floor(catScroll);
                 if (cy + 19 < 80 || cy > height - 38) continue;
                 boolean act = cats.get(i).equals(selectedCategory);
                 RoseGoldTheme.drawCard(g, 16, cy, leftW - 22, 19, act ? 1f : 0f, act);
                 String catLabel = ConfigLabelFormatter.formatCategory(modId, cats.get(i));
-                g.drawString(font, font.plainSubstrByWidth(catLabel, leftW - 34), 24, cy + 6, act ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
+                RoseGoldTheme.drawFittedString(g, font, catLabel, 24, cy + 6, leftW - 34, act ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_PRIMARY);
             }
+            g.pose().popPose();
             g.disableScissor();
             int rightX = leftW + 8, rightW = width - rightX - 16, ctrlW = 136, ctrlX = width - 44 - ctrlW;
             float scroll = anim.smooth("cfg_scroll", targetScroll, 14f);
             g.enableScissor(rightX - 2, 56, width - 14, height - 38);
             List<ConfigEntryData> vis = getVisible(s);
+            g.pose().pushPose();
+            g.pose().translate(0.0f, (float) (-Math.round((scroll - Math.floor(scroll)) * guiScale) / guiScale), 0.0f);
             for (int i = 0; i < vis.size(); i++) {
-                ConfigEntryData e = vis.get(i); int y = (int) (56 + i * 32 - scroll);
+                ConfigEntryData e = vis.get(i); int y = 56 + i * 32 - (int) Math.floor(scroll);
                 if (y + 28 < 56 || y > height - 38) continue;
                 boolean hov = mouseY >= y && mouseY <= y + 28 && mouseX >= rightX && mouseX <= width - 16;
                 boolean mod = s.isModified(e);
@@ -253,6 +264,7 @@ public final class RoseGoldConfigScreen extends Screen {
                     if (!cleanTip.isEmpty()) tip = font.split(Component.literal(cleanTip), 240);
                 }
             }
+            g.pose().popPose();
             g.disableScissor();
         }
         super.render(g, mouseX, mouseY, partialTick);

@@ -227,7 +227,7 @@ public abstract class DialogueStageScreen extends Screen {
                 g.fill(r[0] + 12, r[1] + 24, r[0] + r[2] - 12, r[1] + r[3], aByte | 0x261C20);
                 int headS = r[2] / 3;
                 g.fill(r[0] + r[2] / 2 - headS / 2, r[1] + 4, r[0] + r[2] / 2 + headS / 2, r[1] + 4 + headS, aByte | (isSpeaking ? 0xE5A49B : 0x6E555B));
-                String tag = isGhost ? ("+ P" + (slot + 1)) : ("P" + (slot + 1));
+                String tag = isGhost ? "+ " + net.minecraft.client.resources.language.I18n.get("rosegold.sim.player", slot + 1) : net.minecraft.client.resources.language.I18n.get("rosegold.sim.player", slot + 1);
                 g.drawCenteredString(font, tag, r[0] + r[2] / 2, r[1] + r[3] / 2, isSpeaking ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
                 g.pose().popPose();
             }
@@ -289,7 +289,7 @@ public abstract class DialogueStageScreen extends Screen {
 
         int dockW = Math.min(220, Math.max(160, width / 3)), dx = width / 2 - dockW / 2, yVoice = height - 28, subW = dockW - 42;
         RoseGoldTheme.drawCard(g, dx + 20, yVoice, subW - 40, 18, 0f, false);
-        RoseGoldTheme.drawFittedCentered(g, font, "P" + (selectedSlot + 1) + ": " + getVoiceLabel(selectedSlot), dx + 20 + (subW - 40) / 2, yVoice + 5, subW - 44, RoseGoldTheme.ACCENT_GOLD);
+        RoseGoldTheme.drawFittedCentered(g, font, net.minecraft.client.resources.language.I18n.get("rosegold.sim.player", selectedSlot + 1) + ": " + RoseGoldTheme.named(getVoiceLabel(selectedSlot)), dx + 20 + (subW - 40) / 2, yVoice + 5, subW - 44, RoseGoldTheme.ACCENT_GOLD);
         g.drawString(font, title, 16, 16, RoseGoldTheme.ACCENT_GOLD);
         super.render(g, mouseX, mouseY, partialTick);
     }

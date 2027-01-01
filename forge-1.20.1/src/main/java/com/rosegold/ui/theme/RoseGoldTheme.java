@@ -13,6 +13,12 @@ public final class RoseGoldTheme {
     public static final int TEXT_PRIMARY = 0xFFF5EFEF;
     public static final int TEXT_MUTED = 0xFFA89699;
 
+    public static String named(String raw) {
+        if (raw == null) return "";
+        String key = "rosegold.value." + raw.toLowerCase(java.util.Locale.ROOT);
+        return net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : raw;
+    }
+
     public static void drawFittedString(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int x, int y, int maxW, int color) {
         int w = font.width(text);
         if (w <= maxW || w <= 0) { g.drawString(font, text, x, y, color); return; }
