@@ -137,12 +137,25 @@ public final class RoseGoldConfigScreen extends Screen {
                 || e.comment().toLowerCase(Locale.ROOT).contains(q)).toList();
     }
 
+    private static String readableRange(ConfigEntryData e, String tip) {
+        boolean seconds = String.join(".", e.path()).contains("trigger_cooldowns") || e.key().endsWith("CooldownMs");
+        final int divisor = seconds ? 1 : e.key().endsWith("Ms") ? 1000 : e.key().endsWith("Ticks") ? 20 : 0;
+        if (divisor == 0) return tip;
+        java.util.regex.Matcher range = java.util.regex.Pattern.compile("Range:[^\\n]*").matcher(tip);
+        if (!range.find()) return tip;
+        String converted = java.util.regex.Pattern.compile("\\d+").matcher(range.group()).replaceAll(r -> java.math.BigDecimal.valueOf(Long.parseLong(r.group())).divide(java.math.BigDecimal.valueOf(divisor)).stripTrailingZeros().toPlainString() + "s");
+        return tip.substring(0, range.start()) + converted + tip.substring(range.end());
+    }
+
     private void applySlider(ConfigSession s, ConfigEntryData e, double mx, int cx, int cw) {
         if (e.minVal() == null || e.maxVal() == null) return;
         double raw = e.minVal() + Math.max(0.0, Math.min(1.0, (mx - cx) / (double) cw)) * (e.maxVal() - e.minVal());
         Object cur = s.get(e.path());
         boolean isInt = (e.getDefault() instanceof Integer) || (cur instanceof Integer);
-        s.set(e.path(), isInt ? (int) Math.round(raw) : Math.round(raw * 100.0) / 100.0);
+        int step = e.key().endsWith("Ms") && !e.key().endsWith("CooldownMs") ? 100 : (e.key().equals("stayDurationTicks") ? 2 : 1);
+        double snapped = Math.max(e.minVal(), Math.min(e.maxVal(), Math.round(raw / step) * (double) step));
+        if (isInt) s.set(e.path(), (int) Math.round(snapped));
+        else s.set(e.path(), Math.round(raw * 100.0) / 100.0);
     }
 
     @Override
@@ -256,7 +269,7 @@ public final class RoseGoldConfigScreen extends Screen {
                 g.drawCenteredString(font, "R", width - 28, y + 10, mod ? RoseGoldTheme.ACCENT_GOLD : RoseGoldTheme.TEXT_MUTED);
                 if (hov && !e.comment().isEmpty() && !VoiceControlHelper.isVoiceSelector(modId, e)) {
                     String cleanTip = e.comment().replaceAll("(?i)\\s*Allowed Values:.*", "").trim();
-                    if (!cleanTip.isEmpty()) tip = font.split(Component.literal(cleanTip), 240);
+                    if (!cleanTip.isEmpty()) tip = font.split(Component.literal(readableRange(e, cleanTip)), 240);
                 }
             }
             g.pose().popPose();
