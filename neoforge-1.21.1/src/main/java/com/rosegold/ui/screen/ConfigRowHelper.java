@@ -40,6 +40,7 @@ public final class ConfigRowHelper {
             String txt = isInt ? String.valueOf((int) Math.round(num.doubleValue())) : String.format("%.2f", num.doubleValue());
             if (String.join(".", e.path()).contains("trigger_cooldowns") || e.key().endsWith("CooldownMs")) txt += "s";
             else if (e.key().endsWith("Ms") || e.key().endsWith("Ticks")) txt = java.math.BigDecimal.valueOf(Math.round(num.doubleValue())).divide(java.math.BigDecimal.valueOf(e.key().endsWith("Ms") ? 1000 : 20)).stripTrailingZeros().toPlainString() + "s";
+            if (String.join(".", e.path()).contains("trigger_chances") || e.key().equals("voiceVolume")) txt = Math.round(num.doubleValue() * 100) + "%";
             g.drawCenteredString(font, txt, cx + cw / 2, y + 10, RoseGoldTheme.TEXT_PRIMARY);
         } else if (e.isHexColor()) {
             RoseGoldTheme.drawCard(g, cx, y + 4, cw, 20, 0f, false);

@@ -138,6 +138,7 @@ public final class RoseGoldConfigScreen extends Screen {
     }
 
     private static String readableRange(ConfigEntryData e, String tip) {
+        if (String.join(".", e.path()).contains("trigger_chances") || e.key().equals("voiceVolume")) return java.util.regex.Pattern.compile("Range:[^\\n]*").matcher(tip).replaceAll(line -> java.util.regex.Pattern.compile("\\d+(\\.\\d+)?").matcher(line.group()).replaceAll(r -> Math.round(Double.parseDouble(r.group()) * 100) + "%"));
         boolean seconds = String.join(".", e.path()).contains("trigger_cooldowns") || e.key().endsWith("CooldownMs");
         final int divisor = seconds ? 1 : e.key().endsWith("Ms") ? 1000 : e.key().endsWith("Ticks") ? 20 : 0;
         if (divisor == 0) return tip;
